@@ -39,8 +39,9 @@ header h1{font-size:19px;font-weight:600;letter-spacing:-.01em;margin-right:auto
 .plans b,.item b{display:block;font-weight:600;line-height:1.2}
 .plans small,.item small{font-size:14px;color:var(--muted)}
 .hint{color:var(--muted);margin-top:14px}
-.group h2{font-size:17px;font-weight:600;margin:0 0 8px}
-.group+.group{margin-top:22px}
+#kinds{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+#kinds button{min-height:38px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:none;font-weight:500;white-space:nowrap}
+#kinds button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .items{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .item{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;padding:6px 10px 10px}
 .item:hover{border-color:var(--ink)}
@@ -65,6 +66,7 @@ legend{font-weight:600;font-size:17px;padding:0;margin-bottom:8px}
 #names div{position:absolute;left:0;top:0;text-align:center;font-size:14px;line-height:1.2;font-weight:600;pointer-events:none;white-space:nowrap;background:#ffffffd9;border-radius:6px;padding:3px 7px}
 #names small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
 #say{position:absolute;left:50%;bottom:24px;translate:-50% 0;max-width:min(320px,80%);text-align:center;font-size:17px;font-weight:600;background:#fff;box-shadow:0 2px 10px #1014181f;padding:12px 20px;border-radius:14px;pointer-events:none}
+#stage:has(#edit:not([hidden])) #say{bottom:88px}
 #ghost{position:fixed;z-index:9;width:110px;pointer-events:none;translate:-50% -50%;opacity:.9}
 @media(max-width:820px){
   body{grid-template:58px minmax(0,1fr) 262px/minmax(0,1fr)}
@@ -79,7 +81,8 @@ legend{font-weight:600;font-size:17px;padding:0;margin-bottom:8px}
   .plans svg{height:72px}
   .hint{display:none}
   #items{display:flex;gap:18px;overflow:auto}
-  .group{flex:none}.group+.group{margin:0}
+  .group{flex:none}
+  #kinds{flex-wrap:nowrap;overflow:auto;margin:0 -12px 8px;padding:0 12px 4px;scrollbar-width:none}
   .items{display:flex}
   .item{width:122px;touch-action:pan-x}
   #views{top:10px}#edit{bottom:10px}#undo{top:64px;bottom:auto;right:10px;flex-direction:column}
@@ -102,7 +105,7 @@ legend{font-weight:600;font-size:17px;padding:0;margin-bottom:8px}
     <button role="tab" id="t-look" aria-controls="p-look" aria-selected="false" tabindex="-1">Finishes</button>
   </div>
   <div role="tabpanel" id="p-plan" aria-labelledby="t-plan"><div class="plans" id="plans"></div><p class="hint">Each plan keeps its own furniture, so you can switch and come back.</p></div>
-  <div role="tabpanel" id="p-items" aria-labelledby="t-items" hidden><div id="items"></div></div>
+  <div role="tabpanel" id="p-items" aria-labelledby="t-items" hidden><div id="kinds" role="group" aria-label="Show furniture for"></div><div id="items"></div></div>
   <div role="tabpanel" id="p-look" aria-labelledby="t-look" hidden><div id="looks"></div></div>
 </aside>
 <main id="stage">
@@ -126,37 +129,87 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 const PLANS = {
   room: { name: 'Empty room', note: '5 × 4 m', w: 5, d: 4, rooms: [['Room', 0, 0, 5, 4]],
     walls: [['x', 0, 0, 5, [['w', 2.5, 2.4]]], ['x', 4, 0, 5, [['d', 4.2, .9]]], ['z', 0, 0, 4, [['w', 2, 1.6]]], ['z', 5, 0, 4, []]] },
+  kitchen: { name: 'Kitchen', note: '4.2 × 3.4 m', w: 4.2, d: 3.4, rooms: [['Kitchen', 0, 0, 4.2, 3.4]],
+    walls: [['x', 0, 0, 4.2, [['w', 2.1, 1.4]]], ['x', 3.4, 0, 4.2, [['d', 3.4, .9]]], ['z', 0, 0, 3.4, []], ['z', 4.2, 0, 3.4, []]] },
+  suite: { name: 'Master suite', note: '33 m²', w: 6.6, d: 5,
+    rooms: [['Bedroom', 0, 0, 4.2, 5], ['Bath', 4.2, 0, 6.6, 2.6], ['Dressing', 4.2, 2.6, 6.6, 5]],
+    walls: [['x', 0, 0, 6.6, [['w', 2.1, 2], ['w', 5.4, .8]]], ['x', 5, 0, 6.6, [['d', .8, .9], ['w', 2.6, 1.4]]], ['z', 0, 0, 5, [['w', 2.3, 1.8]]], ['z', 6.6, 0, 5, []],
+      ['z', 4.2, 0, 5, [['o', 3.8, 1.2]]], ['x', 2.6, 4.2, 6.6, [['d', 5.4, .8]]]] },
+  studio: { name: 'Studio', note: '38 m²', w: 7, d: 5.4,
+    rooms: [['Living and sleeping', 0, 2, 7, 5.4], ['Kitchen', 2.2, 0, 7, 2], ['Bath', 0, 0, 2.2, 2]],
+    walls: [['x', 0, 0, 7, [['w', 1.1, .6], ['w', 4.6, 1.8]]], ['x', 5.4, 0, 7, [['d', .9, 1], ['w', 4.3, 2.4]]], ['z', 0, 0, 5.4, [['w', 3.6, 1.6]]], ['z', 7, 0, 5.4, [['w', 3.7, 1.6]]],
+      ['x', 2, 0, 7, [['d', 1.3, .8], ['o', 4.6, 3.8]]], ['z', 2.2, 0, 2, []]] },
   bhk1: { name: '1 BHK', note: '53 m²', w: 8.2, d: 6.5,
     rooms: [['Living and dining', 0, 2.7, 4.6, 6.5], ['Kitchen', 0, 0, 3, 2.7], ['Bath', 3, 0, 4.6, 2.7], ['Bedroom', 4.6, 0, 8.2, 4.2], ['Study', 4.6, 4.2, 8.2, 6.5]],
     walls: [['x', 0, 0, 8.2, [['w', 1.5, 1.4], ['w', 6.4, 1.8]]], ['x', 6.5, 0, 8.2, [['d', .9, 1], ['w', 3, 1.8], ['w', 6.4, 1.4]]], ['z', 0, 0, 6.5, [['w', 4.6, 2]]], ['z', 8.2, 0, 6.5, [['w', 2.2, 1.6]]],
       ['x', 2.7, 0, 4.6, [['o', 1.5, 1.3], ['d', 3.8, .8]]], ['z', 3, 0, 2.7, []], ['z', 4.6, 0, 6.5, [['d', 3.4, .9], ['d', 5.2, .9]]], ['x', 4.2, 4.6, 8.2, []]] },
+  bhk1b: { name: '1 BHK, balcony', note: '54 m²', w: 9, d: 6,
+    rooms: [['Living and dining', 0, 1.4, 4.4, 6], ['Balcony', 0, 0, 4.4, 1.4], ['Bedroom', 4.4, 0, 9, 3.4], ['Kitchen', 4.4, 3.4, 6.6, 6], ['Bath', 6.6, 3.4, 9, 6]],
+    walls: [['x', 0, 0, 9, [['w', 2.2, 3.4], ['w', 6.7, 2]]], ['x', 6, 0, 9, [['d', .9, 1], ['w', 2.9, 1.6], ['w', 5.5, 1.2], ['w', 7.8, .7]]], ['z', 0, 0, 6, [['w', 3.7, 1.8]]], ['z', 9, 0, 6, [['w', 1.7, 1.4]]],
+      ['x', 1.4, 0, 4.4, [['o', 2.2, 2.4]]], ['z', 4.4, 0, 6, [['d', 2.6, .9], ['o', 4.7, 1.2]]], ['x', 3.4, 4.4, 9, [['d', 7.8, .8]]], ['z', 6.6, 3.4, 6, []]] },
+  bhk2c: { name: 'Compact 2 BHK', note: '59 m²', w: 8.4, d: 7,
+    rooms: [['Living and dining', 0, 2.5, 4.8, 7], ['Kitchen', 0, 0, 2.8, 2.5], ['Bath', 2.8, 0, 4.8, 2.5], ['Bedroom 1', 4.8, 0, 8.4, 3.6], ['Bedroom 2', 4.8, 3.6, 8.4, 7]],
+    walls: [['x', 0, 0, 8.4, [['w', 1.4, 1.2], ['w', 3.8, .6], ['w', 6.6, 1.8]]], ['x', 7, 0, 8.4, [['d', .9, 1], ['w', 3.2, 1.8], ['w', 6.6, 1.6]]], ['z', 0, 0, 7, [['w', 4.8, 1.8]]], ['z', 8.4, 0, 7, [['w', 1.8, 1.4], ['w', 5.3, 1.4]]],
+      ['x', 2.5, 0, 4.8, [['o', 1.4, 1.3], ['d', 3.8, .8]]], ['z', 2.8, 0, 2.5, []], ['z', 4.8, 0, 7, [['d', 3.05, .8], ['d', 4.2, .9]]], ['x', 3.6, 4.8, 8.4, []]] },
   bhk2: { name: '2 BHK', note: '79 m²', w: 10.4, d: 7.6,
     rooms: [['Living and dining', 0, 3.2, 5.6, 7.6], ['Kitchen', 0, 0, 3.2, 3.2], ['Utility', 3.2, 0, 5.6, 1.3], ['Bath', 3.2, 1.3, 5.6, 3.2], ['Bedroom 1', 5.6, 0, 10.4, 4.2], ['Bedroom 2', 5.6, 4.2, 10.4, 7.6]],
     walls: [['x', 0, 0, 10.4, [['w', 1.6, 1.5], ['w', 8, 2]]], ['x', 7.6, 0, 10.4, [['d', .9, 1], ['w', 3.4, 2.4], ['w', 8, 2]]], ['z', 0, 0, 7.6, [['w', 5.4, 2]]], ['z', 10.4, 0, 7.6, [['w', 2, 1.6], ['w', 6, 1.4]]],
-      ['x', 3.2, 0, 5.6, [['o', 1.6, 1.4], ['d', 4.3, .8]]], ['z', 3.2, 0, 3.2, [['d', .65, .8]]], ['x', 1.3, 3.2, 5.6, []], ['z', 5.6, 0, 7.6, [['d', 3.7, .9], ['d', 4.8, .9]]], ['x', 4.2, 5.6, 10.4, []]] },
+      ['x', 3.2, 0, 5.6, [['o', 1.6, 1.4], ['d', 4.3, .8]]], ['z', 3.2, 0, 3.2, [['d', .65, .8]]], ['x', 1.3, 3.2, 5.6, []], ['z', 5.6, 0, 7.6, [['d', 3.7, .8], ['d', 4.8, .9]]], ['x', 4.2, 5.6, 10.4, []]] },
+  bhk2m: { name: '2 BHK, two baths', note: '95 m²', w: 11, d: 8.6,
+    rooms: [['Living and dining', 0, 3.2, 6, 8.6], ['Kitchen', 0, 0, 3.6, 3.2], ['Bath 2', 3.6, 0, 6, 3.2], ['Bedroom 1', 6, 0, 11, 3.8], ['Passage', 6, 3.8, 8.6, 5.4], ['Bath 1', 8.6, 3.8, 11, 5.4], ['Bedroom 2', 6, 5.4, 11, 8.6]],
+    walls: [['x', 0, 0, 11, [['w', 1.8, 1.5], ['w', 4.8, .7], ['w', 8.5, 2]]], ['x', 8.6, 0, 11, [['d', .9, 1], ['w', 3.6, 2.4], ['w', 8.5, 2]]], ['z', 0, 0, 8.6, [['w', 1.6, 1.2], ['w', 5.9, 2]]], ['z', 11, 0, 8.6, [['w', 1.9, 1.4], ['w', 4.6, .7], ['w', 7, 1.4]]],
+      ['x', 3.2, 0, 6, [['o', 1.8, 1.4], ['d', 4.8, .8]]], ['z', 3.6, 0, 3.2, []], ['z', 6, 0, 8.6, [['o', 4.6, 1.2]]], ['x', 3.8, 6, 11, [['d', 7.3, .9], ['d', 9.8, .8]]], ['x', 5.4, 6, 11, [['d', 7.3, .9]]], ['z', 8.6, 3.8, 5.4, []]] },
   bhk3: { name: '3 BHK', note: '112 m²', w: 12.4, d: 9,
     rooms: [['Living and dining', 3.8, 3, 8.6, 9], ['Bedroom 1', 0, 0, 3.8, 4.4], ['Kitchen', 0, 4.4, 3.8, 9], ['Bath', 3.8, 0, 6.2, 3], ['Puja room', 6.2, 0, 8.6, 3], ['Bedroom 2', 8.6, 0, 12.4, 4.6], ['Bedroom 3', 8.6, 4.6, 12.4, 9]],
     walls: [['x', 0, 0, 12.4, [['w', 1.9, 1.8], ['w', 10.5, 1.8]]], ['x', 9, 0, 12.4, [['w', 1.9, 1.6], ['d', 5, 1], ['w', 7.1, 2], ['w', 10.5, 1.8]]], ['z', 0, 0, 9, [['w', 2.2, 1.6], ['w', 6.7, 1.6]]], ['z', 12.4, 0, 9, [['w', 2.3, 1.6], ['w', 6.8, 1.6]]],
       ['z', 3.8, 0, 9, [['d', 3.7, .9], ['o', 5.9, 1.3]]], ['z', 8.6, 0, 9, [['d', 3.9, .9], ['d', 5.4, .9]]], ['x', 3, 3.8, 8.6, [['d', 5, .8], ['o', 7.4, 1.1]]], ['z', 6.2, 0, 3, []], ['x', 4.4, 0, 3.8, []], ['x', 4.6, 8.6, 12.4, []]] },
+  bhk3l: { name: '3 BHK, balcony', note: '134 m²', w: 14, d: 9.6,
+    rooms: [['Living and dining', 4.6, 3.4, 9.4, 8], ['Foyer', 4.6, 0, 7, 3.4], ['Bath 2', 7, 0, 9.4, 3.4], ['Balcony', 4.6, 8, 9.4, 9.6], ['Bath 1', 0, 0, 4.6, 2.2], ['Bedroom 1', 0, 2.2, 4.6, 5.8], ['Kitchen', 0, 5.8, 4.6, 9.6], ['Bedroom 2', 9.4, 0, 14, 4.6], ['Bedroom 3', 9.4, 4.6, 14, 9.6]],
+    walls: [['x', 0, 0, 14, [['w', 2.3, .8], ['d', 5.8, 1], ['w', 8.2, .7], ['w', 11.7, 2]]], ['x', 9.6, 0, 14, [['w', 2.3, 1.8], ['w', 7, 4], ['w', 11.7, 2]]], ['z', 0, 0, 9.6, [['w', 4, 1.8], ['w', 7.7, 1.6]]], ['z', 14, 0, 9.6, [['w', 2.3, 1.8], ['w', 7.1, 1.8]]],
+      ['z', 4.6, 0, 9.6, [['d', 4.6, .9], ['o', 6.9, 1.3]]], ['z', 9.4, 0, 9.6, [['d', 4, .8], ['d', 5.4, .9]]], ['x', 3.4, 4.6, 9.4, [['o', 5.8, 1.3], ['d', 8.2, .8]]], ['z', 7, 0, 3.4, []], ['x', 8, 4.6, 9.4, [['o', 7, 2.8]]], ['x', 2.2, 0, 4.6, [['d', 2.3, .8]]], ['x', 5.8, 0, 4.6, []], ['x', 4.6, 9.4, 14, []]] },
+  bhk4: { name: '4 BHK, study', note: '186 m²', w: 15, d: 12.4,
+    rooms: [['Living and dining', 5, 3, 10, 12.4], ['Bath 2', 5, 0, 7.5, 3], ['Puja room', 7.5, 0, 10, 3], ['Bedroom 1', 0, 0, 5, 4.2], ['Bath 1', 0, 4.2, 5, 6.2], ['Bedroom 4', 0, 6.2, 5, 9.4], ['Kitchen', 0, 9.4, 5, 12.4], ['Bedroom 2', 10, 0, 15, 4.2], ['Bath 3', 10, 4.2, 15, 6.2], ['Bedroom 3', 10, 6.2, 15, 9.8], ['Study', 10, 9.8, 15, 12.4]],
+    walls: [['x', 0, 0, 15, [['w', 2.5, 2], ['w', 6.2, .7], ['w', 8.7, .9], ['w', 12.5, 2]]], ['x', 12.4, 0, 15, [['w', 2.5, 1.6], ['d', 5.9, 1], ['w', 8.1, 2.4], ['w', 12.5, 1.8]]], ['z', 0, 0, 12.4, [['w', 2.1, 1.6], ['w', 5.2, .7], ['w', 7.8, 1.6], ['w', 10.9, 1.4]]], ['z', 15, 0, 12.4, [['w', 2.1, 1.6], ['w', 5.2, .7], ['w', 8, 1.6], ['w', 11.1, 1.4]]],
+      ['z', 5, 0, 12.4, [['d', 3.6, .8], ['d', 7, .9], ['o', 10.9, 1.3]]], ['z', 10, 0, 12.4, [['d', 3.6, .8], ['d', 7, .9], ['d', 10.8, .9]]], ['x', 3, 5, 10, [['d', 6.2, .8], ['o', 8.8, 1.1]]], ['z', 7.5, 0, 3, []], ['x', 4.2, 0, 5, [['d', 2.5, .8]]], ['x', 6.2, 0, 5, []], ['x', 9.4, 0, 5, []], ['x', 4.2, 10, 15, []], ['x', 6.2, 10, 15, [['d', 12.5, .8]]], ['x', 9.8, 10, 15, []]] },
 };
-// name, width, depth to the front, depth to the back, sits against a wall
+// name, width, depth to the front, depth to the back, sits against a wall, [bottom, top] when it hangs clear of the floor
 const GROUPS = {
-  'Living room': { 'l-sofa': ['L-shaped sofa', 3.02, 1.32, .52, 1], sofa: ['Two-seat sofa', 2.12, .5, .52, 1], armchair: ['Armchair', .82, .41, .58], 'lounge-chair': ['Lounge chair', 1.01, .53, .66], 'coffee-table': ['Coffee table', 1.2, .3, .3], 'round-table': ['Round table', 1.3, .65, .65], 'side-table': ['Side table', .55, .23, .23], 'tv-console': ['TV console', 2.44, .25, .27, 1], 'floor-lamp': ['Floor lamp', .4, .2, .2] },
-  'Kitchen and dining': { 'base-unit': ['Drawer unit', .8, .33, .3, 1], 'sink-unit': ['Sink unit', .8, .33, .3, 1], 'hob-unit': ['Hob and chimney', .8, .33, .3, 1], 'wall-cabinet': ['Wall cabinet', .8, .05, .3, 1], fridge: ['Fridge', .84, .37, .33, 1], island: ['Island', 2.2, .5, .42], 'bar-stool': ['Bar stool', .35, .18, .18], 'dining-table': ['Dining table', 1.8, .45, .45], 'dining-chair': ['Dining chair', .44, .25, .33] },
-  'Bedroom and study': { bed: ['Queen bed', 2.1, 1.07, 1.08, 1], wardrobe: ['Wardrobe', 2.4, .32, .3, 1], nightstand: ['Bedside table', .5, .2, .2, 1], desk: ['Desk', 1.6, .33, .33, 1] },
-  'Rugs and plants': { 'eye-rug': ['Eye rug', 2, 1, 1], rug: ['Bordered rug', 2.4, .8, .8], tree: ['Money tree', .8, .4, .4], 'leafy-plant': ['Leafy plant', .6, .3, .3] },
+  'Living room': { 'l-sofa': ['L-shaped sofa', 3.02, 1.32, .52, 1], 'sofa-3': ['Three-seat sofa', 2.73, .5, .52, 1], sofa: ['Two-seat sofa', 2.12, .5, .52, 1], 'classic-sofa': ['Carved sofa', 2.74, .46, .47, 1], 'small-sofa': ['Tufted sofa', 1.81, .34, .48, 1], recliner: ['Leather recliner', 1.05, .89, .52], armchair: ['Armchair', .82, .41, .58], 'lounge-chair': ['Lounge chair', 1.01, .53, .66], jhoola: ['Jhoola swing', 1.84, .57, .57], pouf: ['Pouf', .6, .3, .3], bench: ['Bench', 1.41, .23, .23], 'coffee-table': ['Coffee table', 1.2, .3, .3], 'carved-table': ['Carved table', 1.2, .6, .6], 'round-table': ['Round table', 1.3, .65, .65], 'side-table': ['Side table', .55, .23, .23], 'tv-wall': ['TV wall panel', 2.8, .13, .3, 1], 'tv-console': ['TV console', 2.44, .25, .27, 1], bookshelf: ['Bookshelf', 1.2, .18, .17, 1], console: ['Console table', 1.2, .17, .17, 1], 'shoe-cabinet': ['Shoe cabinet', 1.04, .19, .18, 1] },
+  'TV and theatre': { 'wall-tv': ['Wall TV, 65 inch', 1.45, 0, .06, 1, [1, 1.82]], 'table-tv': ['TV on a stand', 1.23, .12, .12], 'home-theatre': ['Home theatre wall', 3.5, .21, .3, 1], 'theatre-seats': ['Three theatre seats', 2.93, .79, .45], 'tower-speaker': ['Tower speaker', .3, .19, .19], soundbar: ['Soundbar', 1, .05, .05], subwoofer: ['Subwoofer', .36, .21, .19], projector: ['Projector', .38, .17, .15, 0, [2.27, 2.7]], 'projector-screen': ['Projector screen', 2.84, .06, .05, 1, [0.75, 2.4]] },
+  Cabinets: { sideboard: ['Sideboard', 1.72, .24, .22, 1], 'display-cabinet': ['Display cabinet', 1, .22, .2, 1], 'tall-cabinet': ['Tall cabinet', 1, .31, .3, 1], 'floating-shelves': ['Floating shelves', 1.4, 0, .22, 1, [1.14, 2.02]] },
+  'Full kitchens': { 'kitchen-straight': ['Straight kitchen', 3.2, .32, .3, 1], 'kitchen-l': ['L-shaped kitchen', 3, 2.2, .3, 1], 'kitchen-u': ['U-shaped kitchen', 3.4, 2, .3, 1], 'kitchen-fluted': ['Fluted oak kitchen', 2.7, .31, .3, 1], 'hob-island': ['Island with hob', 2.5, .6, .46], island: ['Slatted island', 2.2, .5, .42], 'breakfast-counter': ['Breakfast counter', 1.9, .38, .25] },
+  'Kitchen units': { 'drawer-stack': ['New drawer unit', .9, .31, .3, 1], 'drawer-open': ['Drawers, shown open', .9, .65, .3, 1], microwave: ['Microwave', .5, .22, .19], 'microwave-unit': ['Built-in microwave', .6, .09, .32, 1, [1.4, 2.25]], 'chimney-glass': ['Curved glass chimney', .9, .2, .3, 1, [1.66, 2.7]], 'chimney-slant': ['Slanted chimney', .9, .22, .3, 1, [1.62, 2.7]], 'chimney-island': ['Island chimney', .9, .3, .3, 0, [1.71, 2.7]], 'base-unit': ['Drawer unit', .8, .33, .3, 1], 'sink-unit': ['Sink unit', .8, .33, .3, 1], 'hob-unit': ['Hob and chimney', .8, .33, .3, 1], 'wall-cabinet': ['Wall cabinet', .8, .05, .3, 1, [1.49, 2.3]], 'glass-cabinet': ['Glass cabinet', 1.2, .05, .3, 1, [1.45, 2.25]], 'tall-unit': ['Oven tower', .6, .35, .3, 1], 'pantry-unit': ['Pantry unit', .9, .31, .3, 1], fridge: ['Fridge', .84, .37, .33, 1], 'double-fridge': ['Double-door fridge', .91, .37, .34, 1], 'washing-machine': ['Washing machine', .6, .31, .3, 1] },
+  Dining: { 'dining-table': ['Six-seat table', 1.8, .45, .45], 'dining-8': ['Eight-seat table', 2.4, .5, .5], 'round-dining': ['Round dining table', 1.2, .6, .6], 'dining-chair': ['Dining chair', .44, .25, .33], 'bar-stool': ['Bar stool', .35, .18, .18], 'bar-chair': ['Wooden bar chair', .5, .25, .25], 'crockery-unit': ['Crockery unit', 1.2, .2, .2, 1] },
+  Bedroom: { 'king-bed': ['King bed', 2.41, 1.05, 1.1, 1], bed: ['Queen bed', 2.1, 1.07, 1.08, 1], 'single-bed': ['Single bed', 1.17, 1, 1.03, 1], 'bunk-bed': ['Bunk bed', 1.14, 1.03, 1.03, 1], nightstand: ['Bedside table', .5, .2, .2, 1], wardrobe: ['Wardrobe', 2.4, .32, .3, 1], 'sliding-wardrobe': ['Mirror wardrobe', 2.1, .31, .3, 1], dresser: ['Dressing table', 1.1, .23, .2, 1], mirror: ['Tall mirror', .64, .03, .02, 1] },
+  Study: { desk: ['Desk', 1.6, .33, .33, 1], workstation: ['Workstation', 1.4, .3, .32, 1], 'office-chair': ['Office chair', .64, .31, .34] },
+  'Puja room': { 'marble-temple': ['Marble temple', 1.26, .35, .3, 1], 'puja-unit': ['Wooden puja unit', 1.04, .25, .2, 1], 'wall-mandir': ['Wall mandir', .86, .14, .2, 1, [.82, 2.04]], 'puja-backdrop': ['Lit puja wall', 1.84, .23, .3, 1], 'brass-lamp': ['Brass lamp', .26, .13, .13], 'puja-bells': ['Hanging bells', .4, .08, .08, 0, [1.77, 2.7]], 'puja-table': ['Low puja table', .7, .25, .25], kolam: ['Kolam', 1.24, .62, .62, 0, [0, .012]] },
+  Bathroom: { wc: ['Toilet', .4, .38, .34, 1], 'wc-hung': ['Wall-hung toilet', .92, .41, .3, 1], 'wc-smart': ['Smart toilet', .4, .39, .33, 1], 'wc-black': ['Black toilet', .38, .39, .33, 1], 'wc-squat': ['Indian toilet', .56, .4, .32, 1], vanity: ['Basin unit', 1.04, .27, .25, 1], 'double-vanity': ['Double basin unit', 1.74, .28, .25, 1], 'wall-basin': ['Marble wall basin', .6, .2, .25, 1], 'pedestal-basin': ['Pedestal basin', .56, .2, .27, 1], shower: ['Shower cubicle', .92, .48, .45, 1], 'walk-in-shower': ['Walk-in shower', 1.4, .46, .45, 1], bathtub: ['Bathtub', 1.7, .39, .48, 1], 'towel-rail': ['Towel rail', .57, .02, .05, 1, [.7, 1.7]] },
+  Fans: { 'ceiling-fan': ['Ceiling fan', 1.47, .74, .74, 0, [2.18, 2.7]], 'fan-wood': ['Wooden fan', 1.44, .67, .64, 0, [2.29, 2.7]], 'fan-gold': ['Ivory and brass fan', 1.32, .66, .66, 0, [2.24, 2.7]], 'fan-palm': ['Palm leaf fan', 1.36, .64, .66, 0, [2.29, 2.7]], 'fan-windmill': ['Eight-blade fan', 1.44, .72, .72, 0, [2.29, 2.7]], 'fan-ring': ['Ring fan with light', .62, .31, .31, 0, [2.52, 2.7]] },
+  Lights: { 'flower-chandelier': ['Flower chandelier', .64, .32, .32, 0, [1.63, 2.7]], 'ring-chandelier': ['Ring chandelier', .83, .42, .42, 0, [2.02, 2.7]], pendant: ['Globe pendant', .44, .22, .22, 0, [1.75, 2.7]], 'globe-lights': ['Three-globe light', .4, .2, .2, 0, [1.8, 2.7]], 'rattan-pendant': ['Rattan pendant', .58, .29, .29, 0, [1.77, 2.7]], 'bar-pendant': ['Bar light', 1.1, .03, .03, 0, [1.89, 2.7]], 'track-lights': ['Spotlights on a track', 1.2, .08, .04, 0, [2.5, 2.7]], 'flush-light': ['Flush ceiling light', .48, .24, .24, 0, [2.61, 2.7]], 'wall-light': ['Wall light', .15, .18, .03, 1, [1.69, 1.92]], 'floor-lamp': ['Floor lamp', .4, .2, .2], 'table-lamp': ['Table lamp', .3, .15, .15] },
+  'Wall hangings': { 'wall-art': ['Three prints', 1.78, .01, .03, 1, [1.2, 1.95]], 'framed-print': ['Framed print', .6, .02, .01, 1, [1.13, 1.97]], macrame: ['Macrame', .9, .04, .02, 1, [1.15, 2.2]], tapestry: ['Woven hanging', .84, .02, .02, 1, [1.06, 2.11]], 'wall-plates': ['Wall plates', 1.08, .04, 0, 1, [1.18, 2.03]], sunburst: ['Sunburst mirror', .93, .02, .02, 1, [1.13, 2.06]], 'round-mirror': ['Round mirror', .83, .02, .02, 1, [1.13, 1.97]], 'wall-clock': ['Wall clock', .4, .03, .02, 1, [1.55, 1.95]] },
+  'Vases and plants': { 'vase-roses': ['Pink flower vase', .36, .17, .18], 'vase-lilies': ['White flower vase', .38, .17, .16], 'vase-pampas': ['Tall pampas vase', .65, .32, .29], 'vase-pair': ['Pair of vases', .45, .11, .11], uruli: ['Brass uruli', .49, .25, .25], tree: ['Money tree', .8, .4, .4], 'leafy-plant': ['Leafy plant', .6, .3, .3], 'tall-plant': ['Terracotta plant', .68, .27, .37] },
+  Rugs: { rug: ['Bordered rug', 2.4, .8, .8], 'large-rug': ['Large striped rug', 3, 1, 1], 'round-rug': ['Round rug', 1.8, .9, .9], 'eye-rug': ['Eye rug', 2, 1, 1], 'runner-rug': ['Runner', 2.4, .35, .35] },
 };
-const CAT = Object.assign({}, ...Object.values(GROUPS));
+// Kitchens that wrap a corner leave their middle free: [x0, z0, x1, z1] for each run.
+const RUNS = { 'kitchen-l': [[-1.5, -.3, 1.5, .32], [-1.5, .3, -.88, 2.2]], 'kitchen-u': [[-1.7, -.3, 1.7, .32], [-1.7, .3, -1.08, 2], [1.08, .3, 1.7, 2]], 'l-sofa': [[-1.51, -.52, 1.51, .5], [-1.51, .5, -.5, 1.32]] };
+// How high the top is on pieces that can carry something, and the small things that sit on them.
+const TOPS = { 'coffee-table': 0.39, 'carved-table': 0.369, 'round-table': 0.49, 'side-table': 0.548, 'tv-console': 0.68, console: 1.11, 'shoe-cabinet': 1.03, 'base-unit': 0.9, 'sink-unit': 0.9, 'hob-unit': 0.9, island: 0.93, 'hob-island': 0.93, 'breakfast-counter': 1.045, 'dining-table': 0.75, 'dining-8': 0.75, 'round-dining': 0.745, nightstand: 0.5, desk: 0.75, sideboard: 0.8, bench: 0.498, 'drawer-stack': 0.885, 'drawer-open': 0.885, 'washing-machine': 0.85, dresser: 0.76, workstation: 0.75, 'puja-table': 0.203, 'kitchen-straight': 0.885, 'kitchen-l': 0.885, 'kitchen-u': 0.885, 'kitchen-fluted': 0.885, 'tv-wall': 0.55, 'home-theatre': 0.48, vanity: 0.83, 'puja-unit': 0.74, 'marble-temple': 0.68, 'puja-backdrop': 0.49, 'crockery-unit': 0.8, 'display-cabinet': 0.55 }, SMALL = new Set(['table-tv', 'soundbar', 'microwave', 'table-lamp', 'vase-roses', 'vase-lilies', 'vase-pair', 'uruli']);
+const CAT = Object.assign({}, ...Object.values(GROUPS)), flat = id => /rug|kolam/.test(id);
+const runs = id => RUNS[id] || [[-CAT[id][1] / 2, -CAT[id][3], CAT[id][1] / 2, CAT[id][2]]], span = id => CAT[id][5] || (flat(id) ? [0, .02] : [0, id in RUNS && id !== 'l-sofa' || /unit|wardrobe|wall|tall|cabinet|theatre|shelf|shower|fridge|temple|backdrop|straight|fluted|mirror|dresser|bunk|station|vanity|basin/.test(id) ? 2.1 : 1]);
 const LOOKS = {
-  floor: ['Floor', { marble: ['Marble', '#d8d2c6'], oak: ['Oak', '#b58a5c'] }],
-  wall: ['Walls', { '#f2f0ec': ['White', '#f2f0ec'], '#aebdaa': ['Sage', '#aebdaa'], '#d59c84': ['Clay', '#d59c84'] }],
-  wood: ['Wood', { '#ffffff': ['Oak', '#a9763f'], '#7d5a48': ['Walnut', '#5f3d28'], '#ffe9cf': ['Teak', '#c18a4e'] }],
-  fabric: ['Sofa fabric', { '#a99a8c': ['Sand', '#a99a8c'], '#2c3f63': ['Navy', '#2c3f63'], '#5f6b52': ['Moss', '#5f6b52'] }],
+  floor: ['Floor', { marble: ['Marble', '#d8d2c6'], greymarble: ['Grey marble', '#a3a5a8'], granite: ['Black granite', '#37393c'], kota: ['Kota stone', '#87907c'], tile: ['Clay tile', '#b9a089'], terrazzo: ['Terrazzo', '#ded8cb'], check: ['Chequered', 'linear-gradient(90deg,#26282a 50%,#dcdcda 50%)'], oak: ['Oak', '#b58a5c'], walnut: ['Walnut', '#6d4a32'], ash: ['Pale ash', '#d3bd9f'], herringbone: ['Herringbone', '#a5804f'] }],
+  wall: ['Walls', { '#f2f0ec': ['White', '#f2f0ec'], '#efe4cf': ['Cream', '#efe4cf'], '#d9cdbd': ['Beige', '#d9cdbd'], '#c4c6c6': ['Grey', '#c4c6c6'], '#aebdaa': ['Sage', '#aebdaa'], '#76836a': ['Olive', '#76836a'], '#a9bfce': ['Sky', '#a9bfce'], '#3b5268': ['Deep blue', '#3b5268'], '#e3c1b6': ['Blush', '#e3c1b6'], '#d59c84': ['Clay', '#d59c84'], '#e2bd6a': ['Haldi', '#e2bd6a'], '#4a4c50': ['Charcoal', '#4a4c50'] }],
+  wood: ['Wood', { '#ffffff': ['Oak', '#a9763f'], '#ffe9cf': ['Teak', '#c18a4e'], '#7d5a48': ['Walnut', '#5f3d28'], '#b8604a': ['Rosewood', '#7c3a22'], '#c9c9cf': ['Grey oak', '#85705a'], '#3c3533': ['Ebony', '#2b211b'] }],
+  door: ['New kitchen doors', { '#cdcac4': ['Stone', '#cdcac4'], '#f4f3f0': ['White', '#f4f3f0'], '#8e9d86': ['Sage', '#8e9d86'], '#2f4a44': ['Forest', '#2f4a44'], '#34486a': ['Navy', '#34486a'], '#b5654a': ['Terracotta', '#b5654a'], '#d9b25f': ['Mustard', '#d9b25f'], '#2b2d30': ['Black', '#2b2d30'] }],
+  stone: ['Counters', { '#303233': ['Black granite', '#303233'], '#eeece6': ['White quartz', '#eeece6'], '#b9ab95': ['Beige', '#b9ab95'], '#7f8486': ['Grey', '#7f8486'], '#3f574b': ['Green', '#3f574b'] }],
+  fabric: ['Sofa and chair fabric', { '#a99a8c': ['Sand', '#a99a8c'], '#e4ddd0': ['Ivory', '#e4ddd0'], '#77797c': ['Grey', '#77797c'], '#303338': ['Charcoal', '#303338'], '#2c3f63': ['Navy', '#2c3f63'], '#2f6468': ['Teal', '#2f6468'], '#5f6b52': ['Moss', '#5f6b52'], '#a9502f': ['Rust', '#a9502f'], '#c4942f': ['Mustard', '#c4942f'], '#c68f8a': ['Rose', '#c68f8a'] }],
 };
+// floor finish: picture, metres it covers, tint, roughness
+const FLOORS = { marble: ['marble', 2.4, '#f3f6ff', .22], greymarble: ['marble', 2.4, '#b3b9c4', .2], granite: ['marble', 1.8, '#3a3d42', .15], kota: ['marble', 1.6, '#93a08a', .45], tile: ['tile', 1.5, '#ffffff', .5], terrazzo: ['terrazzo', 1.2, '#ffffff', .3], check: ['check', 1.2, '#ffffff', .2], oak: ['oak', 1.7, '#ffffff', .5], walnut: ['oak', 1.7, '#8a6552', .45], ash: ['oak', 1.7, '#fff1dc', .55], herringbone: ['herringbone', 1.3, '#ffffff', .45] };
 const HIGH = 2.7, LOW = .14, $ = s => document.querySelector(s), KEY = 'space-inc-design';
 
 /* ---------- state ---------- */
-let state = { plan: 'bhk1', look: { floor: 'marble', wall: '#f2f0ec', wood: '#ffffff', fabric: '#a99a8c' }, items: {} };
+let state = { plan: 'bhk1', look: { floor: 'marble', wall: '#f2f0ec', wood: '#ffffff', door: '#cdcac4', stone: '#303233', fabric: '#a99a8c' }, items: {} };
 function accept(s) { // only take what we understand from a link or from storage
   if (!s || !PLANS[s.plan]) return;
   state.plan = s.plan;
@@ -175,16 +228,17 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enable
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#e6e8e9');
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .03).texture; scene.environmentIntensity = .72;
-const camera = new THREE.PerspectiveCamera(38, 1, .05, 160), orbit = new OrbitControls(camera, canvas);
-orbit.enableDamping = false; orbit.maxPolarAngle = 1.45; orbit.minDistance = 2.5; orbit.maxDistance = 90;
+const camera = new THREE.PerspectiveCamera(38, 1, .05, 260), orbit = new OrbitControls(camera, canvas);
+orbit.enableDamping = false; orbit.maxPolarAngle = 1.45; orbit.minDistance = 2.5; orbit.maxDistance = 190;
 const sun = new THREE.DirectionalLight('#fff6ea', 2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 4; scene.add(sun, sun.target);
 const shell = new THREE.Group(), stuff = new THREE.Group(); scene.add(shell, stuff);
 let dirty = true; const draw = () => dirty = true; orbit.addEventListener('change', draw);
 
 const tl = new THREE.TextureLoader(), floorTex = {};
 function floorMap(k) {
-  if (!floorTex[k]) { const t = floorTex[k] = tl.load(`models/floor-${k}.webp`, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.setScalar(k === 'oak' ? 1 / 1.7 : 1 / 2.4); }
-  return floorTex[k];
+  const [pic, m] = FLOORS[k], key = pic + m;
+  if (!floorTex[key]) { const t = floorTex[key] = tl.load(`models/floor-${pic}.webp`, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.setScalar(1 / m); }
+  return floorTex[key];
 }
 const wallM = new THREE.MeshStandardMaterial({ roughness: .9 }), capM = new THREE.MeshStandardMaterial({ color: '#060708', roughness: 1, envMapIntensity: .3 }), floorM = new THREE.MeshStandardMaterial({ roughness: .3 }), ceilM = new THREE.MeshStandardMaterial({ color: '#f6f5f2', roughness: .95 }), frameM = new THREE.MeshStandardMaterial({ color: '#17191c', roughness: .4, metalness: .5 }), glassM = new THREE.MeshStandardMaterial({ color: '#dcebf2', roughness: .05, transparent: true, opacity: .3, depthWrite: false });
 let walls = [], ceiling, plan;
@@ -227,26 +281,37 @@ function buildShell() {
 }
 
 /* ---------- furniture ---------- */
-const loader = new GLTFLoader(), models = {}, tint = { wood: [], fabric: [] };
+const loader = new GLTFLoader(), models = {}, tint = { wood: [], fabric: [], door: [], stone: [] };
 function model(id) {
   return models[id] ||= loader.loadAsync(`models/${id}.glb`).then(g => {
-    g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = !id.includes('rug'); o.receiveShadow = true;
-      for (const m of [].concat(o.material)) { if (/^oak/.test(m.name)) tint.wood.push(m); if (/^fabric/.test(m.name)) tint.fabric.push(m); m.envMapIntensity = 1; } });
+    g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = !flat(id) && !o.material.transparent; o.receiveShadow = true;
+      for (const m of [].concat(o.material)) { if (/^oak/.test(m.name)) tint.wood.push(m); for (const k of ['fabric', 'door', 'stone']) if (m.name.startsWith(k)) tint[k].push(m); m.envMapIntensity = 1; } });
     paint(); return g.scene;
   }).catch(e => { delete models[id]; tell('That piece did not load. Check your connection and try again.', 3500); throw e; });
 }
 function paint() {
-  const l = state.look; wallM.color.set(l.wall); floorM.map = floorMap(l.floor); floorM.color.set(l.floor === 'oak' ? '#ffffff' : '#f3f6ff'); floorM.roughness = l.floor === 'oak' ? .5 : .22; floorM.needsUpdate = true;
-  tint.wood.forEach(m => m.color.set(l.wood)); tint.fabric.forEach(m => m.color.set(l.fabric)); draw();
+  const l = state.look; wallM.color.set(l.wall); floorM.map = floorMap(l.floor); floorM.color.set(FLOORS[l.floor][2]); floorM.roughness = FLOORS[l.floor][3]; floorM.needsUpdate = true;
+  for (const k in tint) tint[k].forEach(m => m.color.set(l[k])); draw();
 }
 const nodes = new Map(); // saved item -> its object in the scene
 let chosen = null;
 function show(it) {
   const n = new THREE.Group(); n.item = it; nodes.set(it, n); stuff.add(n);
-  const [, w, f, b] = CAT[it[0]], hit = new THREE.Mesh(new THREE.BoxGeometry(w, it[0].includes('rug') ? .03 : 1, f + b).translate(0, it[0] === 'wall-cabinet' ? 1.9 : it[0].includes('rug') ? .01 : .5, (f - b) / 2), new THREE.MeshBasicMaterial({ visible: false }));
+  const [y0, y1] = span(it[0]), hit = new THREE.Mesh(mergeGeometries(runs(it[0]).map(([a, c, b, d]) => new THREE.BoxGeometry(b - a, y1 - y0, Math.max(.06, d - c)).translate((a + b) / 2, (y0 + y1) / 2, (c + d) / 2))), new THREE.MeshBasicMaterial({ visible: false }));
   n.add(hit); put(it); model(it[0]).then(m => { n.add(m.clone()); draw(); }, () => {}); return n;
 }
-function put(it) { const n = nodes.get(it); n.position.set(it[1], 0, it[2]); n.rotation.y = it[3]; if (it === chosen) markAt(); draw(); }
+const on = (o, x, z) => covers(o).some(q => x > q[0] && x < q[2] && z > q[1] && z < q[3]);
+const area = id => CAT[id][1] * (CAT[id][2] + CAT[id][3]); // where two overlap, a small thing stands on the smaller one
+const rest = it => { const o = SMALL.has(it[0]) && list().filter(o => TOPS[o[0]] && on(o, it[1], it[2])).sort((a, b) => area(a[0]) - area(b[0]))[0]; return o ? TOPS[o[0]] : 0; };
+function put(it) {
+  const n = nodes.get(it), was = n.was; n.was = it.slice();
+  if (was && TOPS[it[0]]) { // what stands on it comes along
+    const t = it[3] - was[3], c = Math.cos(t), s = Math.sin(t);
+    for (const o of list()) if (SMALL.has(o[0]) && nodes.has(o) && on(was, o[1], o[2])) { const x = o[1] - was[1], z = o[2] - was[2]; o[1] = it[1] + x * c + z * s; o[2] = it[2] - x * s + z * c; o[3] += t; }
+  }
+  n.position.set(it[1], rest(it), it[2]); n.rotation.y = it[3]; if (TOPS[it[0]]) land(); if (it === chosen) markAt(); draw();
+}
+function land() { for (const o of list()) if (SMALL.has(o[0]) && nodes.has(o)) { nodes.get(o).position.set(o[1], rest(o), o[2]); nodes.get(o).rotation.y = o[3]; } }
 function rebuild() { choose(null); stuff.clear(); nodes.clear(); list().forEach(show); welcome(); draw(); }
 const mark = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#1446c8', depthTest: false })); mark.renderOrder = 9; mark.visible = false; scene.add(mark);
 function markAt() { const n = nodes.get(chosen); mark.position.copy(n.position); mark.rotation.y = n.rotation.y; }
@@ -276,15 +341,41 @@ function settle(it, x, z) {
   } else { it[1] = Math.round(Math.max(.2, Math.min(plan.w - .2, x)) * 20) / 20; it[2] = Math.round(Math.max(.2, Math.min(plan.d - .2, z)) * 20) / 20; }
   put(it);
 }
-function addItem(id, x, z, loose) { const it = [id, x, z, 0]; list().push(it); show(it); if (!loose) settle(it, x, z); choose(it); welcome(); return it; }
-function freeSpot(id) { // tap to add: near what the camera looks at, off other furniture
-  const c = view === 'in' ? new THREE.Vector3(0, 0, -2.2).applyQuaternion(camera.quaternion).add(camera.position) : orbit.target, [, w, f, b] = CAT[id], big = Math.max(w, f + b) / 2;
-  for (let r = 0; r < 8; r += .4) for (let a = 0; a < 6.28; a += .8) {
-    const x = c.x + r * Math.cos(a), z = c.z + r * Math.sin(a); if (x < big || z < big || x > plan.w - big || z > plan.d - big) continue;
-    if (walls.some(W => { const [p, q] = W.axis === 'x' ? [z, x] : [x, z]; return Math.abs(p - W.at) < big && q > W.from - big && q < W.to + big; })) continue;
-    if (id.includes('rug') || !list().some(o => Math.hypot(o[1] - x, o[2] - z) < big + Math.max(CAT[o[0]][1], CAT[o[0]][2] + CAT[o[0]][3]) / 2)) return [x, z];
+function addItem(id, x, z, t) { const loose = t !== undefined, it = [id, x, z, t || 0]; list().push(it); show(it); if (!loose) settle(it, x, z); choose(it); welcome(); return it; }
+// The floor each run of a piece covers, as [x0, z0, x1, z1] in the room.
+function covers([id, x, z, t]) {
+  const c = Math.cos(t), s = Math.sin(t);
+  return runs(id).map(([a, e, b, d]) => { const X = [], Z = []; for (const p of [a, b]) for (const q of [e, d]) { X.push(x + p * c + q * s); Z.push(z - p * s + q * c); } return [Math.min(...X), Math.min(...Z), Math.max(...X), Math.max(...Z)]; });
+}
+const hits = (p, q, g = 0) => p[0] < q[2] - g && p[2] > q[0] + g && p[1] < q[3] - g && p[3] > q[1] + g;
+function fits(it) { // inside the plan, through no wall, on top of nothing
+  const mine = covers(it), small = SMALL.has(it[0]), up = rest(it), [lo, hi] = span(it[0]).map(v => v + up);
+  if (mine.some(m => m[0] < 0 || m[1] < 0 || m[2] > plan.w || m[3] > plan.d)) return false;
+  for (const W of walls) { const h = W.t / 2, box = W.axis === 'x' ? [W.from, W.at - h, W.to, W.at + h] : [W.at - h, W.from, W.at + h, W.to]; if (mine.some(m => hits(m, box, .002))) return false; }
+  return flat(it[0]) || !list().some(o => { const y = rest(o), [a, b] = span(o[0]).map(v => v + y); return !flat(o[0]) && !(small && up && TOPS[o[0]]) && a < hi && b > lo && covers(o).some(q => mine.some(m => hits(m, q, .01))); });
+}
+// Where a tapped piece goes first, by its group, and what a small thing would rather stand on.
+const HOMES = [['Living room', /living|^room/i], ['TV and theatre', /living|^room/i], ['Full kitchens', /kitchen/i], ['Kitchen units', /kitchen/i], ['Dining', /dining/i], ['Bedroom', /bedroom|sleeping/i], ['Study', /study/i], ['Puja room', /puja/i], ['Bathroom', /bath/i]];
+const STANDS = { microwave: /kitchen|unit|drawer|counter|island/, 'table-tv': /console|sideboard|cabinet/, soundbar: /console|sideboard|cabinet|tv/, 'table-lamp': /night|side|desk|console/ };
+function freeSpot(id) { // tap to add: in the right room, against a wall if it belongs there
+  const c = view === 'in' ? new THREE.Vector3(0, 0, -2.2).applyQuaternion(camera.quaternion).add(camera.position) : orbit.target, [, w, , b, backs] = CAT[id], [lo, hi] = span(id); let best = null;
+  const home = view === 'in' ? null : HOMES.find(h => id in GROUPS[h[0]])?.[1], homes = plan.rooms.filter(m => home?.test(m[0]));
+  const offer = (x, z, t, cost = 0) => {
+    const m = homes.find(m => x > m[1] && x < m[3] && z > m[2] && z < m[4]); let far = cost + (m ? Math.hypot(x - (m[1] + m[3]) / 2, z - (m[2] + m[4]) / 2) : Math.hypot(x - c.x, z - c.z) + (homes.length ? 60 : 0));
+    if ((!best || far < best.far) && fits([id, x, z, t])) best = { far, x, z, t };
+  };
+  if (backs) for (const W of walls) for (const side of [1, -1]) {
+    if (W.outer && (W.at === 0 ? side < 0 : side > 0)) continue;
+    const at = W.at + side * (W.t / 2 + b + .005);
+    for (let a = W.from + W.t / 2 + w / 2 + .01; a <= W.to - W.t / 2 - w / 2; a += .15) {
+      const near = W.holes.filter(([, h, q]) => Math.abs(a - h) < (q + w) / 2); if (near.some(h => h[0] !== 'w')) continue;
+      const cost = near.length && hi > .9 && lo < 2.1 ? 30 : 0; // cover a window only when nothing else is free
+      if (W.axis === 'x') offer(a, at, side > 0 ? 0 : Math.PI, cost); else offer(at, a, side > 0 ? Math.PI / 2 : -Math.PI / 2, cost);
+    }
   }
-  const m = plan.rooms[0]; return [(m[1] + m[3]) / 2, (m[2] + m[4]) / 2];
+  if (SMALL.has(id)) for (const o of list()) if (TOPS[o[0]]) for (const [a, e, q, d] of runs(o[0])) for (let u = a + w / 2; u <= q - w / 2 + .001; u += .1) { const v = (Math.max(e, -.25) + Math.min(d, .25)) / 2, k = Math.cos(o[3]), n = Math.sin(o[3]); offer(o[1] + u * k + v * n, o[2] - u * n + v * k, o[3], STANDS[id] && !STANDS[id].test(o[0]) ? 200 : 0); }
+  if (!best) for (let x = .3; x < plan.w; x += .2) for (let z = .3; z < plan.d; z += .2) offer(x, z, 0);
+  const m = plan.rooms[0]; return best ? [best.x, best.z, best.t] : [(m[1] + m[3]) / 2, (m[2] + m[4]) / 2, 0];
 }
 
 /* ---------- views ---------- */
@@ -318,7 +409,7 @@ new ResizeObserver(() => { size(); if (plan && view !== 'in') setView(view); }).
 const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), pt = new THREE.Vector3();
 function aim(e) { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); }
 const floorAt = e => { aim(e); return ray.ray.intersectPlane(ground, pt) && pt.clone(); };
-function under(e) { aim(e); const h = ray.intersectObjects([...nodes.values()].map(n => n.children[0]), false), solid = h.find(x => !x.object.parent.item[0].includes('rug')) || h[0]; return solid?.object.parent.item; }
+function under(e) { aim(e); const h = ray.intersectObjects([...nodes.values()].map(n => n.children[0]), false), solid = h.find(x => !flat(x.object.parent.item[0])) || h[0]; return solid?.object.parent.item; }
 let act = null;
 canvas.addEventListener('pointerdown', e => {
   if (act || !e.isPrimary) return; const it = under(e), p = floorAt(e);
@@ -347,11 +438,11 @@ function step(o) {
   if (!chosen) return; remember();
   if (o === 'turn') { chosen[3] = (Math.round(chosen[3] / (Math.PI / 4)) - 1) * Math.PI / 4; put(chosen); }
   if (o === 'copy') { const [id, x, z, r] = chosen, c = Math.cos(r), s = Math.sin(r), w = CAT[id][1] + .02, it = addItem(id, x, z); it[3] = r; const nx = x + c * w, nz = z - s * w; if (CAT[id][4]) settle(it, nx, nz); else { it[1] = Math.min(plan.w - .3, nx); it[2] = Math.max(.3, Math.min(plan.d - .3, nz)); put(it); } }
-  if (o === 'remove') { stuff.remove(nodes.get(chosen)); nodes.delete(chosen); state.items[state.plan] = list().filter(i => i !== chosen); choose(null); welcome(); }
+  if (o === 'remove') { stuff.remove(nodes.get(chosen)); nodes.delete(chosen); state.items[state.plan] = list().filter(i => i !== chosen); choose(null); land(); welcome(); }
   save();
 }
 document.querySelectorAll('[data-do]').forEach(b => b.onclick = () => step(b.dataset.do));
-document.querySelectorAll('#views button').forEach(b => b.onclick = () => { setView(b.dataset.view); if (view === 'in') tell('Drag to look around. Tap the floor to walk there.', 3500); });
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => { setView(b.dataset.view); if (view === 'in') choose(null), tell('Drag to look around. Tap the floor to walk there.', 3500); });
 canvas.addEventListener('keydown', e => {
   const k = e.key; if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); return step('undo'); } if (e.ctrlKey || e.metaKey) return;
   const m = { ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1] }[k];
@@ -366,7 +457,7 @@ $('#send').onclick = () => {
   if (!list().length) return tell('Add some furniture first, then send your design.', 3500);
   const L = k => LOOKS[k][1][state.look[k]][0]; let link = '';
   if (!/^(localhost|127\.|\[)/.test(location.host)) link = `\n\nOpen it: ${location.href.split('#')[0]}#${btoa(encodeURIComponent(JSON.stringify({ plan: state.plan, look: state.look, items: { [state.plan]: list().map(i => [i[0], +i[1].toFixed(2), +i[2].toFixed(2), +i[3].toFixed(3)]) } })))}`;
-  const head = `Hi Space Inc, I designed a ${plan.name} on your website.\n\n${summary()}\n\nFloor: ${L('floor')}, walls: ${L('wall')}, wood: ${L('wood')}, fabric: ${L('fabric')}`;
+  const head = `Hi Space Inc, I made a design on your website. Floor plan: ${plan.name}.\n\n${summary()}\n\nFloor: ${L('floor')}, walls: ${L('wall')}, wood: ${L('wood')}, kitchen doors: ${L('door')}, counters: ${L('stone')}, fabric: ${L('fabric')}`;
   if (link.length > 5000) link = '';
   open('https://wa.me/919363090989?text=' + encodeURIComponent(head + link), '_blank', 'noopener');
 };
@@ -383,15 +474,18 @@ for (const [id, p] of Object.entries(PLANS)) {
   b.onclick = () => { state.plan = id; openPlan(); save(); }; $('#plans').append(b);
 }
 let drag = null;
+function kind(g) { document.querySelectorAll('#kinds button').forEach(b => b.setAttribute('aria-pressed', b.textContent === g)); document.querySelectorAll('.group').forEach(b => b.hidden = b.dataset.kind !== g); $('#p-items').scrollTop = 0; $('#items').scrollLeft = 0; }
 for (const [g, its] of Object.entries(GROUPS)) {
-  const box = document.createElement('div'); box.className = 'group'; box.innerHTML = `<h2>${g}</h2><div class="items"></div>`; $('#items').append(box);
+  const box = document.createElement('div'); box.className = 'group'; box.dataset.kind = g; box.innerHTML = '<div class="items"></div>'; $('#items').append(box);
+  const k = document.createElement('button'); k.type = 'button'; k.textContent = g; k.onclick = () => kind(g); $('#kinds').append(k);
   for (const [id, [name, w, f, b]] of Object.entries(its)) {
     const c = document.createElement('button'); c.type = 'button'; c.className = 'item'; c.innerHTML = `<img src="models/thumbs/${id}.webp" alt="" loading="lazy" draggable="false"><b>${name}</b><small>${w.toFixed(1)} × ${(f + b).toFixed(1)} m</small>`;
     c.onpointerdown = e => { if (e.button === 0) drag = { id, x: e.clientX, y: e.clientY, pid: e.pointerId, c }; };
-    c.onclick = () => { if (c.skip) return c.skip = false; remember(); addItem(id, ...freeSpot(id), true); save(); };
+    c.onclick = () => { if (c.skip) return c.skip = false; remember(); addItem(id, ...freeSpot(id)); save(); };
     c.onpointerenter = () => model(id).catch(() => {}); box.lastChild.append(c);
   }
 }
+kind('Living room');
 addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pid) return;
   if (!drag.on) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return; drag.on = true; drag.c.skip = true; const i = drag.c.querySelector('img').cloneNode(); i.id = 'ghost'; document.body.append(i); }

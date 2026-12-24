@@ -8,4 +8,4 @@ Open it with any static server, for example `python -m http.server`, or host the
 - `design.html`: the house planner, with furniture in `models/`
 - `frames/wide`, `frames/tall`: rendered scroll frames for desktop and phone
 
-Furniture models and materials: [Poly Haven](https://polyhaven.com) (CC0). Rendered in Blender.
+Furniture models and materials: [Poly Haven](https://polyhaven.com) (CC0). Most planner pieces were modelled for this project in Blender.
