@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design your house | Space Inc website concept</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Pick a floor plan, drag in furniture and step inside your design. A website concept for Space Inc Interiors, Chennai.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#101418;--bg:#e6e8e9;--muted:#4a5157;--line:#d0d5d8;--mark:#1446c8}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;font:400 16px/1.45 Urbanist,system-ui,sans-serif;color:var(--ink);background:var(--bg);display:grid;grid-template:62px minmax(0,1fr)/330px minmax(0,1fr);overflow:hidden}
+h1,h2,p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+header{grid-column:1/-1;display:flex;align-items:center;gap:22px;padding:0 12px 0 20px;background:#fff;border-bottom:1px solid var(--line);z-index:3}
+.logo{text-decoration:none;color:inherit;font-weight:700;font-size:25px;line-height:.78;letter-spacing:-.04em;display:grid}
+.logo span{font-weight:300;justify-self:end}
+header h1{font-size:19px;font-weight:600;letter-spacing:-.01em;margin-right:auto}
+.btn{display:inline-flex;align-items:center;min-height:42px;padding:0 18px;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:600;white-space:nowrap}
+.btn.quiet{background:none;color:var(--ink);padding:0 10px}
+.btn:hover{opacity:.84}
+.btn:disabled{opacity:.35;cursor:default}
+
+#panel{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;z-index:2}
+[role=tablist]{display:flex;border-bottom:1px solid var(--line);padding:0 12px}
+[role=tab]{flex:1;min-height:48px;border:0;background:none;font-weight:600;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-1px}
+[role=tab][aria-selected=true]{color:var(--ink);border-color:var(--ink)}
+[role=tabpanel]{overflow:auto;padding:16px;flex:1;min-height:0}
+[hidden]{display:none!important}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.plans button,.item{border:1.5px solid var(--line);border-radius:12px;background:#fff;padding:10px;text-align:left}
+.plans button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.plans svg{display:block;width:100%;height:84px;margin-bottom:8px}
+.plans b,.item b{display:block;font-weight:600;line-height:1.2}
+.plans small,.item small{font-size:14px;color:var(--muted)}
+.hint{color:var(--muted);margin-top:14px}
+.group h2{font-size:17px;font-weight:600;margin:0 0 8px}
+.group+.group{margin-top:22px}
+.items{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.item{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;padding:6px 10px 10px}
+.item:hover{border-color:var(--ink)}
+.item img{display:block;width:100%;aspect-ratio:1.25;object-fit:contain;pointer-events:none}
+fieldset{border:0;padding:0;margin:0 0 22px}
+legend{font-weight:600;font-size:17px;padding:0;margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 13px;border:1.5px solid var(--line);border-radius:10px;background:none;font-weight:500}
+.opts button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opts i{width:18px;height:18px;border-radius:50%;border:1px solid #0003}
+
+#stage{position:relative;min-width:0;min-height:0;overflow:hidden}
+#view{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.float{position:absolute;display:flex;gap:4px;background:#fff;border-radius:14px;padding:5px;box-shadow:0 2px 10px #1014181f}
+.float button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:none;font-weight:600;white-space:nowrap}
+.float button:hover{background:#eef0f1}
+.float button[aria-pressed=true]{background:var(--ink);color:#fff}
+.float button:disabled{opacity:.35;cursor:default;background:none}
+#views{top:16px;left:50%;translate:-50% 0}
+#edit{bottom:18px;left:50%;translate:-50% 0}
+#undo{bottom:18px;right:18px}
+#names div{position:absolute;left:0;top:0;text-align:center;font-size:14px;line-height:1.2;font-weight:600;pointer-events:none;white-space:nowrap;background:#ffffffd9;border-radius:6px;padding:3px 7px}
+#names small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
+#say{position:absolute;left:50%;bottom:24px;translate:-50% 0;max-width:min(320px,80%);text-align:center;font-size:17px;font-weight:600;background:#fff;box-shadow:0 2px 10px #1014181f;padding:12px 20px;border-radius:14px;pointer-events:none}
+#ghost{position:fixed;z-index:9;width:110px;pointer-events:none;translate:-50% -50%;opacity:.9}
+@media(max-width:820px){
+  body{grid-template:58px minmax(0,1fr) 262px/minmax(0,1fr)}
+  header{gap:12px;padding:0 10px 0 14px}
+  header h1{font-size:17px}
+  #shot{display:none}
+  #stage{grid-row:2}
+  #panel{grid-row:3;border:0;border-top:1px solid var(--line)}
+  [role=tabpanel]{padding:12px}
+  .plans{display:flex;overflow:auto}
+  .plans button{flex:0 0 150px}
+  .plans svg{height:72px}
+  .hint{display:none}
+  #items{display:flex;gap:18px;overflow:auto}
+  .group{flex:none}.group+.group{margin:0}
+  .items{display:flex}
+  .item{width:122px;touch-action:pan-x}
+  #views{top:10px}#edit{bottom:10px}#undo{top:64px;bottom:auto;right:10px;flex-direction:column}
+  .float button{padding:0 11px}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <a class="logo" href="index.html" aria-label="Space Inc, back to the website">space<span>inc</span></a>
+  <h1>Design your house</h1>
+  <button class="btn quiet" id="shot">Save picture</button>
+  <button class="btn" id="send">Send on WhatsApp</button>
+</header>
+<aside id="panel" aria-label="Design tools">
+  <div role="tablist">
+    <button role="tab" id="t-plan" aria-controls="p-plan" aria-selected="true">Floor plan</button>
+    <button role="tab" id="t-items" aria-controls="p-items" aria-selected="false" tabindex="-1">Furniture</button>
+    <button role="tab" id="t-look" aria-controls="p-look" aria-selected="false" tabindex="-1">Finishes</button>
+  </div>
+  <div role="tabpanel" id="p-plan" aria-labelledby="t-plan"><div class="plans" id="plans"></div><p class="hint">Each plan keeps its own furniture, so you can switch and come back.</p></div>
+  <div role="tabpanel" id="p-items" aria-labelledby="t-items" hidden><div id="items"></div></div>
+  <div role="tabpanel" id="p-look" aria-labelledby="t-look" hidden><div id="looks"></div></div>
+</aside>
+<main id="stage">
+  <canvas id="view" tabindex="0" aria-label="3D view of your floor plan. Select furniture, then use the arrow keys to move it, R to turn it and Delete to remove it."></canvas>
+  <div id="names" aria-hidden="true"></div>
+  <p id="say" role="status">Loading the 3D view</p>
+  <div class="float" id="views"><button data-view="3d" aria-pressed="true">3D</button><button data-view="plan" aria-pressed="false">Plan</button><button data-view="in" aria-pressed="false">Step inside</button></div>
+  <div class="float" id="edit" hidden><button data-do="turn">Turn</button><button data-do="copy">Copy</button><button data-do="remove">Remove</button></div>
+  <div class="float" id="undo"><button data-do="undo" disabled>Undo</button></div>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ---------- data: metres, x to the right, z towards the viewer ---------- */
+// wall: [axis, fixed coordinate, from, to, openings]; opening: [d(oor) | w(indow) | o(pen), centre, width]
+const PLANS = {
+  room: { name: 'Empty room', note: '5 × 4 m', w: 5, d: 4, rooms: [['Room', 0, 0, 5, 4]],
+    walls: [['x', 0, 0, 5, [['w', 2.5, 2.4]]], ['x', 4, 0, 5, [['d', 4.2, .9]]], ['z', 0, 0, 4, [['w', 2, 1.6]]], ['z', 5, 0, 4, []]] },
+  bhk1: { name: '1 BHK', note: '53 m²', w: 8.2, d: 6.5,
+    rooms: [['Living and dining', 0, 2.7, 4.6, 6.5], ['Kitchen', 0, 0, 3, 2.7], ['Bath', 3, 0, 4.6, 2.7], ['Bedroom', 4.6, 0, 8.2, 4.2], ['Study', 4.6, 4.2, 8.2, 6.5]],
+    walls: [['x', 0, 0, 8.2, [['w', 1.5, 1.4], ['w', 6.4, 1.8]]], ['x', 6.5, 0, 8.2, [['d', .9, 1], ['w', 3, 1.8], ['w', 6.4, 1.4]]], ['z', 0, 0, 6.5, [['w', 4.6, 2]]], ['z', 8.2, 0, 6.5, [['w', 2.2, 1.6]]],
+      ['x', 2.7, 0, 4.6, [['o', 1.5, 1.3], ['d', 3.8, .8]]], ['z', 3, 0, 2.7, []], ['z', 4.6, 0, 6.5, [['d', 3.4, .9], ['d', 5.2, .9]]], ['x', 4.2, 4.6, 8.2, []]] },
+  bhk2: { name: '2 BHK', note: '79 m²', w: 10.4, d: 7.6,
+    rooms: [['Living and dining', 0, 3.2, 5.6, 7.6], ['Kitchen', 0, 0, 3.2, 3.2], ['Utility', 3.2, 0, 5.6, 1.3], ['Bath', 3.2, 1.3, 5.6, 3.2], ['Bedroom 1', 5.6, 0, 10.4, 4.2], ['Bedroom 2', 5.6, 4.2, 10.4, 7.6]],
+    walls: [['x', 0, 0, 10.4, [['w', 1.6, 1.5], ['w', 8, 2]]], ['x', 7.6, 0, 10.4, [['d', .9, 1], ['w', 3.4, 2.4], ['w', 8, 2]]], ['z', 0, 0, 7.6, [['w', 5.4, 2]]], ['z', 10.4, 0, 7.6, [['w', 2, 1.6], ['w', 6, 1.4]]],
+      ['x', 3.2, 0, 5.6, [['o', 1.6, 1.4], ['d', 4.3, .8]]], ['z', 3.2, 0, 3.2, [['d', .65, .8]]], ['x', 1.3, 3.2, 5.6, []], ['z', 5.6, 0, 7.6, [['d', 3.7, .9], ['d', 4.8, .9]]], ['x', 4.2, 5.6, 10.4, []]] },
+  bhk3: { name: '3 BHK', note: '112 m²', w: 12.4, d: 9,
+    rooms: [['Living and dining', 3.8, 3, 8.6, 9], ['Bedroom 1', 0, 0, 3.8, 4.4], ['Kitchen', 0, 4.4, 3.8, 9], ['Bath', 3.8, 0, 6.2, 3], ['Puja room', 6.2, 0, 8.6, 3], ['Bedroom 2', 8.6, 0, 12.4, 4.6], ['Bedroom 3', 8.6, 4.6, 12.4, 9]],
+    walls: [['x', 0, 0, 12.4, [['w', 1.9, 1.8], ['w', 10.5, 1.8]]], ['x', 9, 0, 12.4, [['w', 1.9, 1.6], ['d', 5, 1], ['w', 7.1, 2], ['w', 10.5, 1.8]]], ['z', 0, 0, 9, [['w', 2.2, 1.6], ['w', 6.7, 1.6]]], ['z', 12.4, 0, 9, [['w', 2.3, 1.6], ['w', 6.8, 1.6]]],
+      ['z', 3.8, 0, 9, [['d', 3.7, .9], ['o', 5.9, 1.3]]], ['z', 8.6, 0, 9, [['d', 3.9, .9], ['d', 5.4, .9]]], ['x', 3, 3.8, 8.6, [['d', 5, .8], ['o', 7.4, 1.1]]], ['z', 6.2, 0, 3, []], ['x', 4.4, 0, 3.8, []], ['x', 4.6, 8.6, 12.4, []]] },
+};
+// name, width, depth to the front, depth to the back, sits against a wall
+const GROUPS = {
+  'Living room': { 'l-sofa': ['L-shaped sofa', 3.02, 1.32, .52, 1], sofa: ['Two-seat sofa', 2.12, .5, .52, 1], armchair: ['Armchair', .82, .41, .58], 'lounge-chair': ['Lounge chair', 1.01, .53, .66], 'coffee-table': ['Coffee table', 1.2, .3, .3], 'round-table': ['Round table', 1.3, .65, .65], 'side-table': ['Side table', .55, .23, .23], 'tv-console': ['TV console', 2.44, .25, .27, 1], 'floor-lamp': ['Floor lamp', .4, .2, .2] },
+  'Kitchen and dining': { 'base-unit': ['Drawer unit', .8, .33, .3, 1], 'sink-unit': ['Sink unit', .8, .33, .3, 1], 'hob-unit': ['Hob and chimney', .8, .33, .3, 1], 'wall-cabinet': ['Wall cabinet', .8, .05, .3, 1], fridge: ['Fridge', .84, .37, .33, 1], island: ['Island', 2.2, .5, .42], 'bar-stool': ['Bar stool', .35, .18, .18], 'dining-table': ['Dining table', 1.8, .45, .45], 'dining-chair': ['Dining chair', .44, .25, .33] },
+  'Bedroom and study': { bed: ['Queen bed', 2.1, 1.07, 1.08, 1], wardrobe: ['Wardrobe', 2.4, .32, .3, 1], nightstand: ['Bedside table', .5, .2, .2, 1], desk: ['Desk', 1.6, .33, .33, 1] },
+  'Rugs and plants': { 'eye-rug': ['Eye rug', 2, 1, 1], rug: ['Bordered rug', 2.4, .8, .8], tree: ['Money tree', .8, .4, .4], 'leafy-plant': ['Leafy plant', .6, .3, .3] },
+};
+const CAT = Object.assign({}, ...Object.values(GROUPS));
+const LOOKS = {
+  floor: ['Floor', { marble: ['Marble', '#d8d2c6'], oak: ['Oak', '#b58a5c'] }],
+  wall: ['Walls', { '#f2f0ec': ['White', '#f2f0ec'], '#aebdaa': ['Sage', '#aebdaa'], '#d59c84': ['Clay', '#d59c84'] }],
+  wood: ['Wood', { '#ffffff': ['Oak', '#a9763f'], '#7d5a48': ['Walnut', '#5f3d28'], '#ffe9cf': ['Teak', '#c18a4e'] }],
+  fabric: ['Sofa fabric', { '#a99a8c': ['Sand', '#a99a8c'], '#2c3f63': ['Navy', '#2c3f63'], '#5f6b52': ['Moss', '#5f6b52'] }],
+};
+const HIGH = 2.7, LOW = .14, $ = s => document.querySelector(s), KEY = 'space-inc-design';
+
+/* ---------- state ---------- */
+let state = { plan: 'bhk1', look: { floor: 'marble', wall: '#f2f0ec', wood: '#ffffff', fabric: '#a99a8c' }, items: {} };
+function accept(s) { // only take what we understand from a link or from storage
+  if (!s || !PLANS[s.plan]) return;
+  state.plan = s.plan;
+  for (const k in LOOKS) if (s.look && LOOKS[k][1][s.look[k]]) state.look[k] = s.look[k];
+  for (const p in PLANS) if (Array.isArray(s.items?.[p])) state.items[p] = s.items[p].filter(i => CAT[i?.[0]] && i.slice(1, 4).every(Number.isFinite)).slice(0, 150);
+}
+try { accept(JSON.parse(location.hash.length > 1 ? decodeURIComponent(atob(location.hash.slice(1))) : localStorage.getItem(KEY))); } catch {}
+const history = [];
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+const list = () => state.items[state.plan] ||= [];
+function remember() { history.push(JSON.stringify({ plan: state.plan, items: list() })); if (history.length > 60) history.shift(); $('[data-do=undo]').disabled = false; }
+
+/* ---------- scene ---------- */
+const canvas = $('#view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#e6e8e9');
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .03).texture; scene.environmentIntensity = .72;
+const camera = new THREE.PerspectiveCamera(38, 1, .05, 160), orbit = new OrbitControls(camera, canvas);
+orbit.enableDamping = false; orbit.maxPolarAngle = 1.45; orbit.minDistance = 2.5; orbit.maxDistance = 90;
+const sun = new THREE.DirectionalLight('#fff6ea', 2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 4; scene.add(sun, sun.target);
+const shell = new THREE.Group(), stuff = new THREE.Group(); scene.add(shell, stuff);
+let dirty = true; const draw = () => dirty = true; orbit.addEventListener('change', draw);
+
+const tl = new THREE.TextureLoader(), floorTex = {};
+function floorMap(k) {
+  if (!floorTex[k]) { const t = floorTex[k] = tl.load(`models/floor-${k}.webp`, draw); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.repeat.setScalar(k === 'oak' ? 1 / 1.7 : 1 / 2.4); }
+  return floorTex[k];
+}
+const wallM = new THREE.MeshStandardMaterial({ roughness: .9 }), capM = new THREE.MeshStandardMaterial({ color: '#060708', roughness: 1, envMapIntensity: .3 }), floorM = new THREE.MeshStandardMaterial({ roughness: .3 }), ceilM = new THREE.MeshStandardMaterial({ color: '#f6f5f2', roughness: .95 }), frameM = new THREE.MeshStandardMaterial({ color: '#17191c', roughness: .4, metalness: .5 }), glassM = new THREE.MeshStandardMaterial({ color: '#dcebf2', roughness: .05, transparent: true, opacity: .3, depthWrite: false });
+let walls = [], ceiling, plan;
+
+function wallBox(axis, at, a, b, y0, y1, t) {
+  const g = new THREE.BoxGeometry(axis === 'x' ? b - a : t, y1 - y0, axis === 'x' ? t : b - a);
+  g.translate(axis === 'x' ? (a + b) / 2 : at, (y0 + y1) / 2, axis === 'x' ? at : (a + b) / 2); return g;
+}
+function buildShell() {
+  shell.traverse(o => o.geometry?.dispose()); shell.clear(); walls = []; plan = PLANS[state.plan];
+  const fg = new THREE.PlaneGeometry(plan.w + .2, plan.d + .2).rotateX(-Math.PI / 2).translate(plan.w / 2, 0, plan.d / 2), p = fg.attributes.position, uv = fg.attributes.uv;
+  for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getZ(i));
+  const floor = new THREE.Mesh(fg, floorM); floor.receiveShadow = true; shell.add(floor);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(plan.w + .2, .2, plan.d + .2).translate(plan.w / 2, -.102, plan.d / 2), capM); shell.add(base);
+  ceiling = new THREE.Mesh(new THREE.PlaneGeometry(plan.w, plan.d).rotateX(Math.PI / 2).translate(plan.w / 2, HIGH, plan.d / 2), ceilM); shell.add(ceiling);
+  for (const [axis, at, from, to, holes] of plan.walls) {
+    const outer = at === 0 || at === (axis === 'x' ? plan.d : plan.w), t = outer ? .2 : .12, e = outer ? .1 : 0;
+    const full = [], low = [], frames = [], panes = []; let x = from - e;
+    const B = (...a) => wallBox(axis, at, ...a);
+    for (const [kind, c, w] of [...holes].sort((p, q) => p[1] - q[1])) {
+      const a = c - w / 2, b = c + w / 2; full.push(B(x, a, 0, HIGH, t)); low.push(B(x, a, 0, LOW, t)); x = b;
+      const top = kind === 'o' ? 2.35 : 2.1; full.push(B(a, b, top, HIGH, t));
+      if (kind === 'w') {
+        full.push(B(a, b, 0, .85, t)); low.push(B(a, b, 0, LOW, t)); panes.push(B(a, b, .85, top, .02));
+        for (const y of [.85, top - .04]) frames.push(B(a, b, y, y + .04, .07));
+        const n = Math.max(2, Math.round(w / .7)); for (let i = 0; i <= n; i++) { const m = a + (w - .04) * i / n; frames.push(B(m, m + .04, .85, top, .07)); }
+      }
+    }
+    full.push(B(x, to + e, 0, HIGH, t)); low.push(B(x, to + e, 0, LOW, t));
+    const W = { axis, at, from, to, holes, t, outer, full: new THREE.Group(), low: new THREE.Mesh(mergeGeometries(low), wallM) };
+    const top = [HIGH, LOW].map((y, k) => { const segs = []; let s = from - e; for (const [kind, c, w] of k ? [...holes].filter(h => h[0] !== 'w').sort((p, q) => p[1] - q[1]) : []) { segs.push([s, c - w / 2]); s = c + w / 2; } segs.push([s, to + e]); return mergeGeometries(segs.map(([a, b]) => B(a, b, y, y + .006, t + .002))); });
+    W.full.add(new THREE.Mesh(mergeGeometries(full), wallM), new THREE.Mesh(top[0], capM)); W.low.add(new THREE.Mesh(top[1], capM));
+    if (panes.length) W.full.add(new THREE.Mesh(mergeGeometries(panes), glassM), new THREE.Mesh(mergeGeometries(frames), frameM));
+    W.full.children.forEach(m => { m.castShadow = m.material !== glassM; m.receiveShadow = true; }); W.low.receiveShadow = true;
+    shell.add(W.full, W.low); walls.push(W);
+  }
+  const cx = plan.w / 2, cz = plan.d / 2, r = Math.hypot(plan.w, plan.d) / 2 + 1.5;
+  sun.position.set(cx - 5, 11, cz + 5.5); sun.target.position.set(cx, 0, cz); Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 30 }); sun.shadow.camera.updateProjectionMatrix();
+  $('#names').replaceChildren(...plan.rooms.map(([n, x0, z0, x1, z1]) => { const d = document.createElement('div'), s = document.createElement('small'); d.append(n); s.textContent = `${+(x1 - x0).toFixed(1)} × ${+(z1 - z0).toFixed(1)} m`; d.append(s); d.at = new THREE.Vector3((x0 + x1) / 2, 0, (z0 + z1) / 2); d.wide = x1 - x0; return d; }));
+}
+
+/* ---------- furniture ---------- */
+const loader = new GLTFLoader(), models = {}, tint = { wood: [], fabric: [] };
+function model(id) {
+  return models[id] ||= loader.loadAsync(`models/${id}.glb`).then(g => {
+    g.scene.traverse(o => { if (!o.isMesh) return; o.castShadow = !id.includes('rug'); o.receiveShadow = true;
+      for (const m of [].concat(o.material)) { if (/^oak/.test(m.name)) tint.wood.push(m); if (/^fabric/.test(m.name)) tint.fabric.push(m); m.envMapIntensity = 1; } });
+    paint(); return g.scene;
+  }).catch(e => { delete models[id]; tell('That piece did not load. Check your connection and try again.', 3500); throw e; });
+}
+function paint() {
+  const l = state.look; wallM.color.set(l.wall); floorM.map = floorMap(l.floor); floorM.color.set(l.floor === 'oak' ? '#ffffff' : '#f3f6ff'); floorM.roughness = l.floor === 'oak' ? .5 : .22; floorM.needsUpdate = true;
+  tint.wood.forEach(m => m.color.set(l.wood)); tint.fabric.forEach(m => m.color.set(l.fabric)); draw();
+}
+const nodes = new Map(); // saved item -> its object in the scene
+let chosen = null;
+function show(it) {
+  const n = new THREE.Group(); n.item = it; nodes.set(it, n); stuff.add(n);
+  const [, w, f, b] = CAT[it[0]], hit = new THREE.Mesh(new THREE.BoxGeometry(w, it[0].includes('rug') ? .03 : 1, f + b).translate(0, it[0] === 'wall-cabinet' ? 1.9 : it[0].includes('rug') ? .01 : .5, (f - b) / 2), new THREE.MeshBasicMaterial({ visible: false }));
+  n.add(hit); put(it); model(it[0]).then(m => { n.add(m.clone()); draw(); }, () => {}); return n;
+}
+function put(it) { const n = nodes.get(it); n.position.set(it[1], 0, it[2]); n.rotation.y = it[3]; if (it === chosen) markAt(); draw(); }
+function rebuild() { choose(null); stuff.clear(); nodes.clear(); list().forEach(show); welcome(); draw(); }
+const mark = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: '#1446c8', depthTest: false })); mark.renderOrder = 9; mark.visible = false; scene.add(mark);
+function markAt() { const n = nodes.get(chosen); mark.position.copy(n.position); mark.rotation.y = n.rotation.y; }
+function choose(it) {
+  chosen = it; mark.visible = !!it; $('#edit').hidden = !it;
+  if (it) { const [, w, f, b] = CAT[it[0]], x = w / 2 + .05, a = -b - .05, z = f + .05, y = .03; mark.geometry.dispose(); mark.geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-x, y, a, x, y, a, x, y, a, x, y, z, x, y, z, -x, y, z, -x, y, z, -x, y, a], 3)); markAt(); }
+  draw();
+}
+// Pieces that belong on a wall turn their back to it and slide along it.
+function settle(it, x, z) {
+  const [, w, f, b, backs] = CAT[it[0]]; let best = null;
+  if (backs) for (const W of walls) for (const side of [1, -1]) {
+    const across = W.axis === 'x' ? z : x, along = W.axis === 'x' ? x : z, off = (across - W.at) * side;
+    if (off < 0 || off > b + .55 || along < W.from || along > W.to) continue;
+    if (W.outer && (W.at === 0 ? side < 0 : side > 0)) continue;
+    if (W.holes.some(h => h[0] !== 'w' && Math.abs(along - h[1]) < h[2] / 2)) continue;
+    if (!best || off < best.off) best = { off, W, side, along };
+  }
+  if (best) {
+    const { W, side } = best, at = W.at + side * (W.t / 2 + b + .005), al = Math.max(W.from + W.t / 2 + w / 2, Math.min(W.to - W.t / 2 - w / 2, best.along));
+    let s = W.from > W.to - w ? best.along : al;
+    for (const o of list()) if (o !== it && CAT[o[0]][4]) { // sit flush beside a neighbour
+      const [ox, oz] = [o[1], o[2]], oa = W.axis === 'x' ? ox : oz, oc = W.axis === 'x' ? oz : ox, gap = CAT[o[0]][1] / 2 + w / 2;
+      if (Math.abs(oc - at) < .5) for (const c of [oa - gap, oa + gap]) if (Math.abs(c - s) < .14) s = c;
+    }
+    if (W.axis === 'x') { it[1] = s; it[2] = at; it[3] = side > 0 ? 0 : Math.PI; } else { it[1] = at; it[2] = s; it[3] = side > 0 ? Math.PI / 2 : -Math.PI / 2; }
+  } else { it[1] = Math.round(Math.max(.2, Math.min(plan.w - .2, x)) * 20) / 20; it[2] = Math.round(Math.max(.2, Math.min(plan.d - .2, z)) * 20) / 20; }
+  put(it);
+}
+function addItem(id, x, z, loose) { const it = [id, x, z, 0]; list().push(it); show(it); if (!loose) settle(it, x, z); choose(it); welcome(); return it; }
+function freeSpot(id) { // tap to add: near what the camera looks at, off other furniture
+  const c = view === 'in' ? new THREE.Vector3(0, 0, -2.2).applyQuaternion(camera.quaternion).add(camera.position) : orbit.target, [, w, f, b] = CAT[id], big = Math.max(w, f + b) / 2;
+  for (let r = 0; r < 8; r += .4) for (let a = 0; a < 6.28; a += .8) {
+    const x = c.x + r * Math.cos(a), z = c.z + r * Math.sin(a); if (x < big || z < big || x > plan.w - big || z > plan.d - big) continue;
+    if (walls.some(W => { const [p, q] = W.axis === 'x' ? [z, x] : [x, z]; return Math.abs(p - W.at) < big && q > W.from - big && q < W.to + big; })) continue;
+    if (id.includes('rug') || !list().some(o => Math.hypot(o[1] - x, o[2] - z) < big + Math.max(CAT[o[0]][1], CAT[o[0]][2] + CAT[o[0]][3]) / 2)) return [x, z];
+  }
+  const m = plan.rooms[0]; return [(m[1] + m[3]) / 2, (m[2] + m[4]) / 2];
+}
+
+/* ---------- views ---------- */
+let view = '3d', yaw = 0, tilt = 0;
+function setView(v) {
+  view = v; document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === v));
+  const c = new THREE.Vector3(plan.w / 2, 0, plan.d / 2), a = camera.aspect, half = Math.tan(THREE.MathUtils.degToRad(v === 'plan' ? 7 : 19));
+  orbit.enabled = v !== 'in'; orbit.enableRotate = v === '3d'; camera.fov = v === 'in' ? 62 : v === 'plan' ? 14 : 38;
+  if (v === 'in') { const m = plan.rooms[0]; camera.position.set((m[1] + m[3]) / 2, 1.5, m[4] - .5); yaw = 0; tilt = -.12; look(); }
+  else {
+    const d = Math.max((plan.d + 2) / 2 / half, (plan.w + 1.5) / 2 / half / a);
+    orbit.target.copy(c); camera.position.copy(c).add(v === 'plan' ? new THREE.Vector3(0, d, .001) : new THREE.Vector3(.22, 1, .72).normalize().multiplyScalar(d * 1.12)); orbit.update();
+  }
+  camera.near = v === 'in' ? .05 : 1; camera.updateProjectionMatrix(); welcome(); draw();
+}
+function look() { camera.rotation.set(tilt, yaw, 0, 'YXZ'); draw(); }
+function dress() { // hide what stands between you and the rooms
+  const d = camera.position.clone().sub(orbit.target);
+  ceiling.visible = view === 'in';
+  for (const W of walls) {
+    const s = W.axis === 'x' ? d.z : d.x, near = W.at === 0 ? s < 0 : s > 0, up = view === 'in' || (view === '3d' && W.outer && !near);
+    W.full.visible = up; W.low.visible = !up;
+  }
+  const v = new THREE.Vector3(), r = canvas.getBoundingClientRect();
+  for (const n of $('#names').children) { v.copy(n.at).project(camera); const px = n.wide * r.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(n.at)); n.hidden = view === 'in' || px < 74 || (view === '3d' && list().length > 0); n.style.transform = `translate(${(v.x + 1) / 2 * r.width}px,${(1 - v.y) / 2 * r.height}px) translate(-50%,-50%)`; }
+}
+function size() { const r = $('#stage').getBoundingClientRect(); renderer.setSize(r.width, r.height, false); camera.aspect = r.width / r.height; camera.updateProjectionMatrix(); draw(); }
+new ResizeObserver(() => { size(); if (plan && view !== 'in') setView(view); }).observe($('#stage'));
+
+/* ---------- pointer: pick, drag, look, walk ---------- */
+const ray = new THREE.Raycaster(), ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), pt = new THREE.Vector3();
+function aim(e) { const r = canvas.getBoundingClientRect(); ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2), camera); }
+const floorAt = e => { aim(e); return ray.ray.intersectPlane(ground, pt) && pt.clone(); };
+function under(e) { aim(e); const h = ray.intersectObjects([...nodes.values()].map(n => n.children[0]), false), solid = h.find(x => !x.object.parent.item[0].includes('rug')) || h[0]; return solid?.object.parent.item; }
+let act = null;
+canvas.addEventListener('pointerdown', e => {
+  if (act || !e.isPrimary) return; const it = under(e), p = floorAt(e);
+  if (it && p) { act = { it, dx: it[1] - p.x, dz: it[2] - p.z, x: e.clientX, y: e.clientY, before: JSON.stringify(list()) }; choose(it); orbit.enabled = false; e.stopImmediatePropagation(); }
+  else act = { look: view === 'in', x: e.clientX, y: e.clientY, yaw, tilt };
+  canvas.setPointerCapture(e.pointerId);
+}, true);
+canvas.addEventListener('pointermove', e => {
+  if (!act) { if (e.pointerType === 'mouse') canvas.style.cursor = under(e) ? 'grab' : ''; return; }
+  const far = Math.hypot(e.clientX - act.x, e.clientY - act.y) > 5; if (far && !act.moved) { act.moved = true; if (act.it) { history.push(JSON.stringify({ plan: state.plan, items: JSON.parse(act.before) })); $('[data-do=undo]').disabled = false; } }
+  if (!act.moved) return;
+  if (act.it) { const p = floorAt(e); if (p) settle(act.it, p.x + act.dx, p.z + act.dz); }
+  else if (act.look) { yaw = act.yaw + (e.clientX - act.x) * .004; tilt = Math.max(-1.2, Math.min(1.1, act.tilt + (e.clientY - act.y) * .004)); look(); }
+});
+function up(e) {
+  if (!act) return; const a = act; act = null; orbit.enabled = view !== 'in';
+  if (a.it) return save(); if (a.moved || e.type === 'pointercancel') return;
+  if (view === 'in') { const p = floorAt(e); if (p && p.distanceTo(camera.position) < 14 && p.x > .3 && p.z > .3 && p.x < plan.w - .3 && p.z < plan.d - .3) { camera.position.set(p.x, 1.5, p.z); draw(); } }
+  choose(null);
+}
+canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+
+/* ---------- actions ---------- */
+function step(o) {
+  if (o === 'undo') { const h = history.pop(); if (h) { const s = JSON.parse(h); if (s.plan !== state.plan) { state.plan = s.plan; state.items[s.plan] = s.items; openPlan(); } else { state.items[s.plan] = s.items; rebuild(); } } $('[data-do=undo]').disabled = !history.length; return save(); }
+  if (!chosen) return; remember();
+  if (o === 'turn') { chosen[3] = (Math.round(chosen[3] / (Math.PI / 4)) - 1) * Math.PI / 4; put(chosen); }
+  if (o === 'copy') { const [id, x, z, r] = chosen, c = Math.cos(r), s = Math.sin(r), w = CAT[id][1] + .02, it = addItem(id, x, z); it[3] = r; const nx = x + c * w, nz = z - s * w; if (CAT[id][4]) settle(it, nx, nz); else { it[1] = Math.min(plan.w - .3, nx); it[2] = Math.max(.3, Math.min(plan.d - .3, nz)); put(it); } }
+  if (o === 'remove') { stuff.remove(nodes.get(chosen)); nodes.delete(chosen); state.items[state.plan] = list().filter(i => i !== chosen); choose(null); welcome(); }
+  save();
+}
+document.querySelectorAll('[data-do]').forEach(b => b.onclick = () => step(b.dataset.do));
+document.querySelectorAll('#views button').forEach(b => b.onclick = () => { setView(b.dataset.view); if (view === 'in') tell('Drag to look around. Tap the floor to walk there.', 3500); });
+canvas.addEventListener('keydown', e => {
+  const k = e.key; if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); return step('undo'); } if (e.ctrlKey || e.metaKey) return;
+  const m = { ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1] }[k];
+  if (chosen && m) { e.preventDefault(); if (!e.repeat) remember(); chosen[1] = Math.max(.2, Math.min(plan.w - .2, chosen[1] + m[0])); chosen[2] = Math.max(.2, Math.min(plan.d - .2, chosen[2] + m[1])); put(chosen); save(); }
+  else if (k === 'r' || k === 'R') step('turn'); else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); step('remove'); } else if (k === 'Escape') choose(null);
+});
+let timer; function tell(t, ms) { clearTimeout(timer); $('#say').textContent = t; $('#say').hidden = !t; if (ms) timer = setTimeout(welcome, ms); }
+function welcome() { clearTimeout(timer); const empty = !list().length; tell(empty && view !== 'in' ? 'Drag furniture in from the Furniture tab' : ''); }
+
+const summary = () => { const n = {}; list().forEach(i => n[CAT[i[0]][0]] = (n[CAT[i[0]][0]] || 0) + 1); return Object.entries(n).map(([k, v]) => `${v} × ${k}`).join('\n'); };
+$('#send').onclick = () => {
+  if (!list().length) return tell('Add some furniture first, then send your design.', 3500);
+  const L = k => LOOKS[k][1][state.look[k]][0]; let link = '';
+  if (!/^(localhost|127\.|\[)/.test(location.host)) link = `\n\nOpen it: ${location.href.split('#')[0]}#${btoa(encodeURIComponent(JSON.stringify({ plan: state.plan, look: state.look, items: { [state.plan]: list().map(i => [i[0], +i[1].toFixed(2), +i[2].toFixed(2), +i[3].toFixed(3)]) } })))}`;
+  const head = `Hi Space Inc, I designed a ${plan.name} on your website.\n\n${summary()}\n\nFloor: ${L('floor')}, walls: ${L('wall')}, wood: ${L('wood')}, fabric: ${L('fabric')}`;
+  if (link.length > 5000) link = '';
+  open('https://wa.me/919363090989?text=' + encodeURIComponent(head + link), '_blank', 'noopener');
+};
+$('#shot').onclick = () => { const m = mark.visible; mark.visible = false; dress(); renderer.render(scene, camera); const a = document.createElement('a'); a.download = 'my-space-inc-design.png'; a.href = canvas.toDataURL('image/png'); a.click(); mark.visible = m; draw(); };
+
+/* ---------- panel ---------- */
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function tab(t) { tabs.forEach(o => { const on = o === t; o.setAttribute('aria-selected', on); o.tabIndex = on ? 0 : -1; $('#' + o.getAttribute('aria-controls')).hidden = !on; }); }
+tabs.forEach((t, i) => { t.onclick = () => tab(t); t.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = tabs[(i + d + 3) % 3]; tab(n); n.focus(); } }; });
+for (const [id, p] of Object.entries(PLANS)) {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.plan = id; let s = '';
+  for (const [axis, at, from, to, holes] of p.walls) { let x = from; const seg = (a, c, cls) => s += axis === 'x' ? `<path d="M${a} ${at}H${c}" ${cls}/>` : `<path d="M${at} ${a}V${c}" ${cls}/>`; for (const [k, c, w] of [...holes].sort((m, n) => m[1] - n[1])) { seg(x, c - w / 2, ''); if (k === 'w') seg(c - w / 2, c + w / 2, 'stroke="#8fa0ad" stroke-width=".1"'); x = c + w / 2; } seg(x, to, ''); }
+  b.innerHTML = `<svg viewBox="-.2 -.2 ${p.w + .4} ${p.d + .4}" fill="none" stroke="#101418" stroke-width=".2" stroke-linecap="square" aria-hidden="true">${s}</svg><b>${p.name}</b><small>${p.note}</small>`;
+  b.onclick = () => { state.plan = id; openPlan(); save(); }; $('#plans').append(b);
+}
+let drag = null;
+for (const [g, its] of Object.entries(GROUPS)) {
+  const box = document.createElement('div'); box.className = 'group'; box.innerHTML = `<h2>${g}</h2><div class="items"></div>`; $('#items').append(box);
+  for (const [id, [name, w, f, b]] of Object.entries(its)) {
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'item'; c.innerHTML = `<img src="models/thumbs/${id}.webp" alt="" loading="lazy" draggable="false"><b>${name}</b><small>${w.toFixed(1)} × ${(f + b).toFixed(1)} m</small>`;
+    c.onpointerdown = e => { if (e.button === 0) drag = { id, x: e.clientX, y: e.clientY, pid: e.pointerId, c }; };
+    c.onclick = () => { if (c.skip) return c.skip = false; remember(); addItem(id, ...freeSpot(id), true); save(); };
+    c.onpointerenter = () => model(id).catch(() => {}); box.lastChild.append(c);
+  }
+}
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  if (!drag.on) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return; drag.on = true; drag.c.skip = true; const i = drag.c.querySelector('img').cloneNode(); i.id = 'ghost'; document.body.append(i); }
+  const r = canvas.getBoundingClientRect(), over = e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom, p = over && floorAt(e), g = $('#ghost');
+  g.style.left = e.clientX + 'px'; g.style.top = e.clientY + 'px'; g.hidden = !!p;
+  if (p) { if (!drag.it) { remember(); drag.it = addItem(drag.id, p.x, p.z); } else settle(drag.it, p.x, p.z); }
+});
+function drop(e) { if (!drag || e.pointerId !== drag.pid) return; const d = drag; drag = null; $('#ghost')?.remove(); if (d.it) save(); if (d.on) setTimeout(() => d.c.skip = false, 60); }
+addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+for (const [k, [title, opts]] of Object.entries(LOOKS)) {
+  const f = document.createElement('fieldset'); f.innerHTML = `<legend>${title}</legend><div class="opts">${Object.entries(opts).map(([v, [n, c]]) => `<button type="button" data-v="${v}" aria-pressed="${state.look[k] === v}"><i style="background:${c}"></i>${n}</button>`).join('')}</div>`;
+  f.onclick = e => { const b = e.target.closest('button'); if (!b) return; state.look[k] = b.dataset.v; f.querySelectorAll('button').forEach(o => o.setAttribute('aria-pressed', o === b)); paint(); save(); }; $('#looks').append(f);
+}
+
+/* ---------- go ---------- */
+function openPlan() { buildShell(); document.querySelectorAll('#plans button').forEach(b => b.setAttribute('aria-pressed', b.dataset.plan === state.plan)); setView(view); rebuild(); }
+size(); paint(); openPlan();
+renderer.setAnimationLoop(() => { if (!dirty) return; dirty = false; dress(); renderer.render(scene, camera); });
+window.design = { state, list, nodes, camera, floorAt }; // handy for checking the page from the console
+</script>
+<noscript><style>#say{display:none}</style></noscript>
+</body>
+</html>
