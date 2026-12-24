@@ -182,7 +182,7 @@ document.getElementById('enquiry').addEventListener('submit', e => {
     hands.forEach(h => addEventListener(h, stop, { passive: true }));
     requestAnimationFrame(function go(now) {
       if (!going) return;
-      const k = clamp((now - t0) / 7000);
+      const k = clamp((now - t0) / 3000);
       scrollTo({ top: from + (to - from) * k * k * (3 - 2 * k), behavior: 'instant' });
       k < 1 ? requestAnimationFrame(go) : stop();
     });
