@@ -109,7 +109,16 @@ legend{font-weight:600;font-size:17px;padding:0;margin-bottom:8px}
   .float button{padding:0 11px}
 }
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>
+// The 3D library comes from a public server. If a network blocks it, try a second one, then say what went wrong.
+const HOSTS = ['https://cdn.jsdelivr.net/npm/', 'https://unpkg.com/'], turn = +(/[?&]via=(\d)/.exec(location.search) || [0, 0])[1], base = (HOSTS[turn] || HOSTS[0]) + 'three@0.170.0/';
+document.write('<script type="importmap">' + JSON.stringify({ imports: { three: base + 'build/three.module.min.js', 'three/addons/': base + 'examples/jsm/' } }) + '<\/script>');
+let stuck = false;
+function failed(why) { if (window.design || stuck) return; stuck = true; const p = document.getElementById('say'); p.hidden = false; p.textContent = 'The 3D view could not start. ' + why; }
+function blocked() { if (window.design) return; if (turn + 1 < HOSTS.length) { const u = new URL(location.href); u.searchParams.set('via', turn + 1); location.replace(u); } else failed('This network is blocking the 3D files. Try Wi-Fi or another network.'); }
+addEventListener('error', e => { if (e.message) failed(/webgl/i.test(e.message) ? 'This browser has 3D graphics turned off. Open the link in Chrome, or restart the phone and try again.' : 'Please send us this message: ' + e.message); });
+setTimeout(() => { if (!window.design && !window.started) blocked(); }, 15000);
+</script>
 </head>
 <body>
 <header>
@@ -144,7 +153,7 @@ legend{font-weight:600;font-size:17px;padding:0;margin-bottom:8px}
   <div class="float" id="undo"><button data-do="undo" disabled>Undo</button></div>
 </main>
 
-<script type="module">
+<script type="module" onerror="blocked()">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -269,14 +278,22 @@ const list = () => state.items[state.plan] ||= [], skins = () => state.skin[stat
 function remember() { history.push(JSON.stringify({ plan: state.plan, items: list(), skin: skins() })); if (history.length > 60) history.shift(); $('[data-do=undo]').disabled = false; }
 
 /* ---------- scene ---------- */
-const canvas = $('#view'), renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+window.started = true;
+const phone = matchMedia('(pointer: coarse)').matches, canvas = $('#view');
+function start() { // full quality first, then plainer settings for phones that refuse it
+  let last; for (const o of [{ antialias: true, preserveDrawingBuffer: !phone }, { antialias: false }, { antialias: false, precision: 'mediump', powerPreference: 'low-power' }]) try { return new THREE.WebGLRenderer({ canvas, ...o }); } catch (e) { last = e; }
+  throw last;
+}
+const renderer = start();
+canvas.addEventListener('webglcontextlost', () => tell('The 3D view stopped because the phone ran low on memory. Reload the page to carry on; your design is saved.'));
+canvas.addEventListener('webglcontextrestored', () => { tell(''); draw(); });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
 const scene = new THREE.Scene(); scene.background = new THREE.Color('#e6e8e9');
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), .03).texture; scene.environmentIntensity = .72;
 const camera = new THREE.PerspectiveCamera(38, 1, .05, 260), orbit = new OrbitControls(camera, canvas);
 orbit.enableDamping = false; orbit.maxPolarAngle = 1.45; orbit.minDistance = 2.5; orbit.maxDistance = 190;
-const sun = new THREE.DirectionalLight('#fff6ea', 2); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 4; scene.add(sun, sun.target);
+const sun = new THREE.DirectionalLight('#fff6ea', 2); sun.castShadow = true; sun.shadow.mapSize.setScalar(phone ? 1024 : 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 4; scene.add(sun, sun.target);
 const shell = new THREE.Group(), stuff = new THREE.Group(); scene.add(shell, stuff);
 let dirty = true; const draw = () => dirty = true; orbit.addEventListener('change', draw);
 
