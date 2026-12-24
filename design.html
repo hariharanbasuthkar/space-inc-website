@@ -39,9 +39,11 @@ header h1{font-size:19px;font-weight:600;letter-spacing:-.01em;margin-right:auto
 .plans b,.item b{display:block;font-weight:600;line-height:1.2}
 .plans small,.item small{font-size:14px;color:var(--muted)}
 .hint{color:var(--muted);margin-top:14px}
-#kinds,.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
-#kinds button,.chips button{min-height:38px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:none;font-weight:500;white-space:nowrap}
-#kinds button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+#p-items .find{margin-bottom:14px}
+@media(min-width:821px){#p-items .find{flex-direction:column}#p-items .find>*{flex:0 0 44px}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.chips button{min-height:38px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;background:none;font-weight:500;white-space:nowrap}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
 .items{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .item{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;padding:6px 10px 10px}
 .item:hover{border-color:var(--ink)}
@@ -67,8 +69,8 @@ legend{font-weight:600;font-size:17px;padding:0;margin-bottom:8px}
 #names small{display:block;font-weight:400;font-size:13px;color:var(--muted)}
 #say{position:absolute;left:50%;bottom:24px;translate:-50% 0;max-width:min(320px,80%);text-align:center;font-size:17px;font-weight:600;background:#fff;box-shadow:0 2px 10px #1014181f;padding:12px 20px;border-radius:14px;pointer-events:none}
 #stage:has(#edit:not([hidden])) #say{bottom:88px}
-#find{display:flex;gap:8px}
-#find>*{font:inherit;color:inherit;min-width:0;flex:1;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.find{display:flex;gap:8px}
+.find>*{font:inherit;color:inherit;min-width:0;flex:1;min-height:44px;padding:0 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
 #credit{font-size:14px;margin:10px 0 12px}
 #swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px}
 #swatches button{border:0;background:none;padding:0;text-align:left;font-size:13px;line-height:1.2;min-width:0;overflow-wrap:anywhere}
@@ -95,16 +97,14 @@ legend{font-weight:600;font-size:17px;padding:0;margin-bottom:8px}
   .plans button{flex:0 0 150px}
   .plans svg{height:72px}
   .hint{display:none}
-  #items{display:flex;gap:18px;overflow:auto}
-  .group{flex:none}
-  #kinds,.chips{flex-wrap:nowrap;overflow:auto;margin:0 -12px 8px;padding:0 12px 4px;scrollbar-width:none}
-  .items{display:flex}
+  .items{display:flex;overflow:auto;padding-bottom:4px}
+  #p-items .find{margin-bottom:10px}
   .chips{flex-wrap:nowrap;overflow:auto;margin:0 -12px 8px;padding:0 12px 4px;scrollbar-width:none}
   #swatches{grid-template-columns:repeat(4,1fr)}
   #credit{display:block;margin:8px 0 10px}
   #brush{bottom:10px}#brush button{padding:0 9px}#held{max-width:104px;font-size:14px}
   [role=tab]{font-size:15px}
-  .item{width:122px;touch-action:pan-x}
+  .item{flex:none;width:122px;touch-action:pan-x}
   #views{top:10px}#edit{bottom:10px}#undo{top:64px;bottom:auto;right:10px;flex-direction:column}
   .float button{padding:0 11px}
 }
@@ -135,11 +135,11 @@ setTimeout(() => { if (!window.design && !window.started) blocked(); }, 15000);
     <button role="tab" id="t-brand" aria-controls="p-brand" aria-selected="false" tabindex="-1">Brands</button>
   </div>
   <div role="tabpanel" id="p-plan" aria-labelledby="t-plan"><div class="plans" id="plans"></div><p class="hint">Each plan keeps its own furniture, so you can switch and come back.</p></div>
-  <div role="tabpanel" id="p-items" aria-labelledby="t-items" hidden><div id="kinds" role="group" aria-label="Show furniture for"></div><div id="items"></div></div>
+  <div role="tabpanel" id="p-items" aria-labelledby="t-items" hidden><div class="find"><select id="kinds" aria-label="Kind of furniture"></select><input id="seek" type="search" aria-label="Search all furniture"></div><p class="none" id="none" role="status" hidden>Nothing matches. Try a shorter word, like “sofa” or “oak”.</p><div id="items" class="items"></div></div>
   <div role="tabpanel" id="p-look" aria-labelledby="t-look" hidden><div id="looks"></div></div>
   <div role="tabpanel" id="p-brand" aria-labelledby="t-brand" hidden>
     <div id="brands" class="chips" role="group" aria-label="Brand"></div>
-    <div id="find"><select id="part" aria-label="Range"></select><input id="search" type="search" placeholder="Name or code" aria-label="Search by name or code"></div>
+    <div class="find"><select id="part" aria-label="Range"></select><input id="search" type="search" placeholder="Name or code" aria-label="Search by name or code"></div>
     <p class="hint" id="credit"></p><div id="swatches"></div><button class="btn quiet" id="more" type="button">Show more</button>
   </div>
 </aside>
@@ -155,6 +155,7 @@ setTimeout(() => { if (!window.design && !window.started) blocked(); }, 15000);
 
 <script type="module" onerror="blocked()">
 import * as THREE from 'three';
+import { GROUPS, ROOMS, RUNS, TOPS, SMALL } from './models/list.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -209,28 +210,6 @@ const PLANS = {
     walls: [['x', 0, 0, 15, [['w', 2.5, 2], ['w', 6.2, .7], ['w', 8.7, .9], ['w', 12.5, 2]]], ['x', 12.4, 0, 15, [['w', 2.5, 1.6], ['d', 5.9, 1], ['w', 8.1, 2.4], ['w', 12.5, 1.8]]], ['z', 0, 0, 12.4, [['w', 2.1, 1.6], ['w', 5.2, .7], ['w', 7.8, 1.6], ['w', 10.9, 1.4]]], ['z', 15, 0, 12.4, [['w', 2.1, 1.6], ['w', 5.2, .7], ['w', 8, 1.6], ['w', 11.1, 1.4]]],
       ['z', 5, 0, 12.4, [['d', 3.6, .8], ['d', 7, .9], ['o', 10.9, 1.3]]], ['z', 10, 0, 12.4, [['d', 3.6, .8], ['d', 7, .9], ['d', 10.8, .9]]], ['x', 3, 5, 10, [['d', 6.2, .8], ['o', 8.8, 1.1]]], ['z', 7.5, 0, 3, []], ['x', 4.2, 0, 5, [['d', 2.5, .8]]], ['x', 6.2, 0, 5, []], ['x', 9.4, 0, 5, []], ['x', 4.2, 10, 15, []], ['x', 6.2, 10, 15, [['d', 12.5, .8]]], ['x', 9.8, 10, 15, []]] },
 };
-// name, width, depth to the front, depth to the back, sits against a wall, [bottom, top] when it hangs clear of the floor
-const GROUPS = {
-  'Living room': { 'l-sofa': ['L-shaped sofa', 3.02, 1.32, .52, 1], 'sofa-3': ['Three-seat sofa', 2.73, .5, .52, 1], sofa: ['Two-seat sofa', 2.12, .5, .52, 1], 'classic-sofa': ['Carved sofa', 2.74, .46, .47, 1], 'small-sofa': ['Tufted sofa', 1.81, .34, .48, 1], recliner: ['Leather recliner', 1.05, .89, .52], armchair: ['Armchair', .82, .41, .58], 'lounge-chair': ['Lounge chair', 1.01, .53, .66], jhoola: ['Jhoola swing', 1.84, .57, .57], pouf: ['Pouf', .6, .3, .3], bench: ['Bench', 1.41, .23, .23], 'coffee-table': ['Coffee table', 1.2, .3, .3], 'carved-table': ['Carved table', 1.2, .6, .6], 'round-table': ['Round table', 1.3, .65, .65], 'side-table': ['Side table', .55, .23, .23], 'tv-wall': ['TV wall panel', 2.8, .13, .3, 1], 'tv-console': ['TV console', 2.44, .25, .27, 1], bookshelf: ['Bookshelf', 1.2, .18, .17, 1], console: ['Console table', 1.2, .17, .17, 1], 'shoe-cabinet': ['Shoe cabinet', 1.04, .19, .18, 1] },
-  'TV and theatre': { 'wall-tv': ['Wall TV, 65 inch', 1.45, 0, .06, 1, [1, 1.82]], 'table-tv': ['TV on a stand', 1.23, .12, .12], 'home-theatre': ['Home theatre wall', 3.5, .21, .3, 1], 'theatre-seats': ['Three theatre seats', 2.93, .79, .45], 'tower-speaker': ['Tower speaker', .3, .19, .19], soundbar: ['Soundbar', 1, .05, .05], subwoofer: ['Subwoofer', .36, .21, .19], projector: ['Projector', .38, .17, .15, 0, [2.27, 2.7]], 'projector-screen': ['Projector screen', 2.84, .06, .05, 1, [0.75, 2.4]] },
-  Cabinets: { sideboard: ['Sideboard', 1.72, .24, .22, 1], 'display-cabinet': ['Display cabinet', 1, .22, .2, 1], 'tall-cabinet': ['Tall cabinet', 1, .31, .3, 1], 'floating-shelves': ['Floating shelves', 1.4, 0, .22, 1, [1.14, 2.02]] },
-  'Full kitchens': { 'kitchen-straight': ['Straight kitchen', 3.2, .32, .3, 1], 'kitchen-l': ['L-shaped kitchen', 3, 2.2, .3, 1], 'kitchen-u': ['U-shaped kitchen', 3.4, 2, .3, 1], 'kitchen-fluted': ['Fluted oak kitchen', 2.7, .31, .3, 1], 'hob-island': ['Island with hob', 2.5, .6, .46], island: ['Slatted island', 2.2, .5, .42], 'breakfast-counter': ['Breakfast counter', 1.9, .38, .25] },
-  'Kitchen units': { 'drawer-stack': ['New drawer unit', .9, .31, .3, 1], 'drawer-open': ['Drawers, shown open', .9, .65, .3, 1], microwave: ['Microwave', .5, .22, .19], 'microwave-unit': ['Built-in microwave', .6, .09, .32, 1, [1.4, 2.25]], 'chimney-glass': ['Curved glass chimney', .9, .2, .3, 1, [1.66, 2.7]], 'chimney-slant': ['Slanted chimney', .9, .22, .3, 1, [1.62, 2.7]], 'chimney-island': ['Island chimney', .9, .3, .3, 0, [1.71, 2.7]], 'base-unit': ['Drawer unit', .8, .33, .3, 1], 'sink-unit': ['Sink unit', .8, .33, .3, 1], 'hob-unit': ['Hob and chimney', .8, .33, .3, 1], 'wall-cabinet': ['Wall cabinet', .8, .05, .3, 1, [1.49, 2.3]], 'glass-cabinet': ['Glass cabinet', 1.2, .05, .3, 1, [1.45, 2.25]], 'tall-unit': ['Oven tower', .6, .35, .3, 1], 'pantry-unit': ['Pantry unit', .9, .31, .3, 1], fridge: ['Fridge', .84, .37, .33, 1], 'double-fridge': ['Double-door fridge', .91, .37, .34, 1], 'washing-machine': ['Washing machine', .6, .31, .3, 1] },
-  Dining: { 'dining-table': ['Six-seat table', 1.8, .45, .45], 'dining-8': ['Eight-seat table', 2.4, .5, .5], 'round-dining': ['Round dining table', 1.2, .6, .6], 'dining-chair': ['Dining chair', .44, .25, .33], 'bar-stool': ['Bar stool', .35, .18, .18], 'bar-chair': ['Wooden bar chair', .5, .25, .25], 'crockery-unit': ['Crockery unit', 1.2, .2, .2, 1] },
-  Bedroom: { 'king-bed': ['King bed', 2.41, 1.05, 1.1, 1], bed: ['Queen bed', 2.1, 1.07, 1.08, 1], 'single-bed': ['Single bed', 1.17, 1, 1.03, 1], 'bunk-bed': ['Bunk bed', 1.14, 1.03, 1.03, 1], nightstand: ['Bedside table', .5, .2, .2, 1], wardrobe: ['Wardrobe', 2.4, .32, .3, 1], 'sliding-wardrobe': ['Mirror wardrobe', 2.1, .31, .3, 1], dresser: ['Dressing table', 1.1, .23, .2, 1], mirror: ['Tall mirror', .64, .03, .02, 1] },
-  Study: { desk: ['Desk', 1.6, .33, .33, 1], workstation: ['Workstation', 1.4, .3, .32, 1], 'office-chair': ['Office chair', .64, .31, .34] },
-  'Puja room': { 'marble-temple': ['Marble temple', 1.26, .35, .3, 1], 'puja-unit': ['Wooden puja unit', 1.04, .25, .2, 1], 'wall-mandir': ['Wall mandir', .86, .14, .2, 1, [.82, 2.04]], 'puja-backdrop': ['Lit puja wall', 1.84, .23, .3, 1], 'brass-lamp': ['Brass lamp', .26, .13, .13], 'puja-bells': ['Hanging bells', .4, .08, .08, 0, [1.77, 2.7]], 'puja-table': ['Low puja table', .7, .25, .25], kolam: ['Kolam', 1.24, .62, .62, 0, [0, .012]] },
-  Bathroom: { wc: ['Toilet', .4, .38, .34, 1], 'wc-hung': ['Wall-hung toilet', .92, .41, .3, 1], 'wc-smart': ['Smart toilet', .4, .39, .33, 1], 'wc-black': ['Black toilet', .38, .39, .33, 1], 'wc-squat': ['Indian toilet', .56, .4, .32, 1], vanity: ['Basin unit', 1.04, .27, .25, 1], 'double-vanity': ['Double basin unit', 1.74, .28, .25, 1], 'wall-basin': ['Marble wall basin', .6, .2, .25, 1], 'pedestal-basin': ['Pedestal basin', .56, .2, .27, 1], shower: ['Shower cubicle', .92, .48, .45, 1], 'walk-in-shower': ['Walk-in shower', 1.4, .46, .45, 1], bathtub: ['Bathtub', 1.7, .39, .48, 1], 'towel-rail': ['Towel rail', .57, .02, .05, 1, [.7, 1.7]] },
-  Fans: { 'ceiling-fan': ['Ceiling fan', 1.47, .74, .74, 0, [2.18, 2.7]], 'fan-wood': ['Wooden fan', 1.44, .67, .64, 0, [2.29, 2.7]], 'fan-gold': ['Ivory and brass fan', 1.32, .66, .66, 0, [2.24, 2.7]], 'fan-palm': ['Palm leaf fan', 1.36, .64, .66, 0, [2.29, 2.7]], 'fan-windmill': ['Eight-blade fan', 1.44, .72, .72, 0, [2.29, 2.7]], 'fan-ring': ['Ring fan with light', .62, .31, .31, 0, [2.52, 2.7]] },
-  Lights: { 'flower-chandelier': ['Flower chandelier', .64, .32, .32, 0, [1.63, 2.7]], 'ring-chandelier': ['Ring chandelier', .83, .42, .42, 0, [2.02, 2.7]], pendant: ['Globe pendant', .44, .22, .22, 0, [1.75, 2.7]], 'globe-lights': ['Three-globe light', .4, .2, .2, 0, [1.8, 2.7]], 'rattan-pendant': ['Rattan pendant', .58, .29, .29, 0, [1.77, 2.7]], 'bar-pendant': ['Bar light', 1.1, .03, .03, 0, [1.89, 2.7]], 'track-lights': ['Spotlights on a track', 1.2, .08, .04, 0, [2.5, 2.7]], 'flush-light': ['Flush ceiling light', .48, .24, .24, 0, [2.61, 2.7]], 'wall-light': ['Wall light', .15, .18, .03, 1, [1.69, 1.92]], 'floor-lamp': ['Floor lamp', .4, .2, .2], 'table-lamp': ['Table lamp', .3, .15, .15] },
-  'Wall hangings': { 'wall-art': ['Three prints', 1.78, .01, .03, 1, [1.2, 1.95]], 'framed-print': ['Framed print', .6, .02, .01, 1, [1.13, 1.97]], macrame: ['Macrame', .9, .04, .02, 1, [1.15, 2.2]], tapestry: ['Woven hanging', .84, .02, .02, 1, [1.06, 2.11]], 'wall-plates': ['Wall plates', 1.08, .04, 0, 1, [1.18, 2.03]], sunburst: ['Sunburst mirror', .93, .02, .02, 1, [1.13, 2.06]], 'round-mirror': ['Round mirror', .83, .02, .02, 1, [1.13, 1.97]], 'wall-clock': ['Wall clock', .4, .03, .02, 1, [1.55, 1.95]] },
-  'Vases and plants': { 'vase-roses': ['Pink flower vase', .36, .17, .18], 'vase-lilies': ['White flower vase', .38, .17, .16], 'vase-pampas': ['Tall pampas vase', .65, .32, .29], 'vase-pair': ['Pair of vases', .45, .11, .11], uruli: ['Brass uruli', .49, .25, .25], tree: ['Money tree', .8, .4, .4], 'leafy-plant': ['Leafy plant', .6, .3, .3], 'tall-plant': ['Terracotta plant', .68, .27, .37] },
-  Rugs: { rug: ['Bordered rug', 2.4, .8, .8], 'large-rug': ['Large striped rug', 3, 1, 1], 'round-rug': ['Round rug', 1.8, .9, .9], 'eye-rug': ['Eye rug', 2, 1, 1], 'runner-rug': ['Runner', 2.4, .35, .35] },
-};
-// Kitchens that wrap a corner leave their middle free: [x0, z0, x1, z1] for each run.
-const RUNS = { 'kitchen-l': [[-1.5, -.3, 1.5, .32], [-1.5, .3, -.88, 2.2]], 'kitchen-u': [[-1.7, -.3, 1.7, .32], [-1.7, .3, -1.08, 2], [1.08, .3, 1.7, 2]], 'l-sofa': [[-1.51, -.52, 1.51, .5], [-1.51, .5, -.5, 1.32]] };
-// How high the top is on pieces that can carry something, and the small things that sit on them.
-const TOPS = { 'coffee-table': 0.39, 'carved-table': 0.369, 'round-table': 0.49, 'side-table': 0.548, 'tv-console': 0.68, console: 1.11, 'shoe-cabinet': 1.03, 'base-unit': 0.9, 'sink-unit': 0.9, 'hob-unit': 0.9, island: 0.93, 'hob-island': 0.93, 'breakfast-counter': 1.045, 'dining-table': 0.75, 'dining-8': 0.75, 'round-dining': 0.745, nightstand: 0.5, desk: 0.75, sideboard: 0.8, bench: 0.498, 'drawer-stack': 0.885, 'drawer-open': 0.885, 'washing-machine': 0.85, dresser: 0.76, workstation: 0.75, 'puja-table': 0.203, 'kitchen-straight': 0.885, 'kitchen-l': 0.885, 'kitchen-u': 0.885, 'kitchen-fluted': 0.885, 'tv-wall': 0.55, 'home-theatre': 0.48, vanity: 0.83, 'puja-unit': 0.74, 'marble-temple': 0.68, 'puja-backdrop': 0.49, 'crockery-unit': 0.8, 'display-cabinet': 0.55 }, SMALL = new Set(['table-tv', 'soundbar', 'microwave', 'table-lamp', 'vase-roses', 'vase-lilies', 'vase-pair', 'uruli']);
 const CAT = Object.assign({}, ...Object.values(GROUPS));
 // Supplier ranges. A skin is what covers one wall or one floor: [kind, id], kind w(all covering), t(ile) or f(loorboards).
 const BRANDS = {
@@ -248,7 +227,7 @@ const PICK = new Map(Object.entries(RANGES).flatMap(([k, v]) => v.map(b => [b[0]
 const FIT = new Map(BATH.map(b => [b[0], b])), jq = c => 'jq:' + c;
 for (const [c, name, , , kind, w, d, h] of BATH) if (kind) { const y = kind === 'hung' ? .85 - h / 1000 : kind === 'wc-hung' || (kind === 'bidet' && /hung/i.test(name)) ? .07 : kind === 'urinal' ? .45 : 0; CAT[jq(c)] = [`${name}, Jaquar ${c}`, w / 1000, d / 2000, d / 2000, kind === 'tub' || kind === 'top' ? 0 : 1, [y, y + h / 1000]]; if (kind === 'top') SMALL.add(jq(c)); }
 const flat = id => /rug|kolam/.test(id);
-const runs = id => RUNS[id] || [[-CAT[id][1] / 2, -CAT[id][3], CAT[id][1] / 2, CAT[id][2]]], span = id => CAT[id][5] || (flat(id) ? [0, .02] : [0, id in RUNS && id !== 'l-sofa' || /unit|wardrobe|wall|tall|cabinet|theatre|shelf|shower|fridge|temple|backdrop|straight|fluted|mirror|dresser|bunk|station|vanity|basin/.test(id) ? 2.1 : 1]);
+const runs = id => RUNS[id] || [[-CAT[id][1] / 2, -CAT[id][3], CAT[id][1] / 2, CAT[id][2]]], span = id => CAT[id][5] || (flat(id) ? [0, .02] : [0, id.startsWith('kitchen') || /unit|wardrobe|wall|tall|cabinet|theatre|shelf|shower|fridge|temple|backdrop|straight|fluted|mirror|dresser|bunk|station|vanity|basin/.test(id) ? 2.1 : 1]);
 const LOOKS = {
   floor: ['Floor', { marble: ['Marble', '#d8d2c6'], greymarble: ['Grey marble', '#a3a5a8'], granite: ['Black granite', '#37393c'], kota: ['Kota stone', '#87907c'], tile: ['Clay tile', '#b9a089'], terrazzo: ['Terrazzo', '#ded8cb'], check: ['Chequered', 'linear-gradient(90deg,#26282a 50%,#dcdcda 50%)'], oak: ['Oak', '#b58a5c'], walnut: ['Walnut', '#6d4a32'], ash: ['Pale ash', '#d3bd9f'], herringbone: ['Herringbone', '#a5804f'] }],
   wall: ['Walls', { '#f2f0ec': ['White', '#f2f0ec'], '#efe4cf': ['Cream', '#efe4cf'], '#d9cdbd': ['Beige', '#d9cdbd'], '#c4c6c6': ['Grey', '#c4c6c6'], '#aebdaa': ['Sage', '#aebdaa'], '#76836a': ['Olive', '#76836a'], '#a9bfce': ['Sky', '#a9bfce'], '#3b5268': ['Deep blue', '#3b5268'], '#e3c1b6': ['Blush', '#e3c1b6'], '#d59c84': ['Clay', '#d59c84'], '#e2bd6a': ['Haldi', '#e2bd6a'], '#4a4c50': ['Charcoal', '#4a4c50'] }],
@@ -474,11 +453,11 @@ function fits(it) { // inside the plan, through no wall, on top of nothing
   return flat(it[0]) || !list().some(o => { const y = rest(o), [a, b] = tall(o[0]).map(v => v + y); return !flat(o[0]) && !(small && up && TOPS[o[0]]) && a < hi && b > lo && covers(o).some(q => mine.some(m => hits(m, q, .01))); });
 }
 // Where a tapped piece goes first, by its group, and what a small thing would rather stand on.
-const HOMES = [['Living room', /living|^room/i], ['TV and theatre', /living|^room/i], ['Full kitchens', /kitchen/i], ['Kitchen units', /kitchen/i], ['Dining', /dining/i], ['Bedroom', /bedroom|sleeping/i], ['Study', /study/i], ['Puja room', /puja/i], ['Bathroom', /bath/i]];
-const STANDS = { microwave: /kitchen|unit|drawer|counter|island/, 'table-tv': /console|sideboard|cabinet/, soundbar: /console|sideboard|cabinet|tv/, 'table-lamp': /night|side|desk|console/ };
+const HOMES = ROOMS.filter(r => r[1]).map(([, where, gs]) => [new RegExp(where, 'i'), gs]);
+const STANDS = { microwave: /kitchen|kit-|unit|drawer|counter|island/, 'table-tv': /console|sideboard|cabinet|tv-low|chest/, soundbar: /console|sideboard|cabinet|tv/, 'table-lamp': /night|side|desk|console|chest/ };
 function freeSpot(id) { // tap to add: in the right room, against a wall if it belongs there
   const c = view === 'in' ? new THREE.Vector3(0, 0, -2.2).applyQuaternion(camera.quaternion).add(camera.position) : orbit.target, [, w, , b, backs] = CAT[id], [lo, hi] = span(id); let best = null;
-  const home = view === 'in' ? null : (id.startsWith('jq:') ? /bath/i : HOMES.find(h => id in GROUPS[h[0]])?.[1]), homes = plan.rooms.filter(m => home?.test(m[0]));
+  const home = view === 'in' ? null : (id.startsWith('jq:') ? /bath/i : HOMES.find(h => h[1].some(g => id in GROUPS[g]))?.[0]), homes = plan.rooms.filter(m => home?.test(m[0]));
   const offer = (x, z, t, cost = 0) => {
     const m = homes.find(m => x > m[1] && x < m[3] && z > m[2] && z < m[4]); let far = cost + (m ? Math.hypot(x - (m[1] + m[3]) / 2, z - (m[2] + m[4]) / 2) : Math.hypot(x - c.x, z - c.z) + (homes.length ? 60 : 0));
     if ((!best || far < best.far) && fits([id, x, z, t])) best = { far, x, z, t };
@@ -493,6 +472,7 @@ function freeSpot(id) { // tap to add: in the right room, against a wall if it b
     }
   }
   if (SMALL.has(id)) for (const o of list()) if (TOPS[o[0]]) for (const [a, e, q, d] of runs(o[0])) for (let u = a + w / 2; u <= q - w / 2 + .001; u += .1) { const v = (Math.max(e, -.25) + Math.min(d, .25)) / 2, k = Math.cos(o[3]), n = Math.sin(o[3]); offer(o[1] + u * k + v * n, o[2] - u * n + v * k, o[3], (id.startsWith('jq:') ? !/vanity|console|sideboard/.test(o[0]) : STANDS[id] && !STANDS[id].test(o[0])) ? 200 : 0); }
+  if (id.includes('sofa') && homes.length && best?.far >= 60) best = null; // out in the living room rather than in a bedroom
   if (!best) for (let x = .3; x < plan.w; x += .2) for (let z = .3; z < plan.d; z += .2) offer(x, z, 0);
   const m = plan.rooms[0]; return best ? [best.x, best.z, best.t] : [(m[1] + m[3]) / 2, (m[2] + m[4]) / 2, 0];
 }
@@ -600,18 +580,21 @@ for (const [id, p] of Object.entries(PLANS)) {
   b.onclick = () => { state.plan = id; openPlan(); save(); }; $('#plans').append(b);
 }
 let drag = null;
-function kind(g) { document.querySelectorAll('#kinds button').forEach(b => b.setAttribute('aria-pressed', b.textContent === g)); document.querySelectorAll('.group').forEach(b => b.hidden = b.dataset.kind !== g); $('#p-items').scrollTop = 0; $('#items').scrollLeft = 0; }
-for (const [g, its] of Object.entries(GROUPS)) {
-  const box = document.createElement('div'); box.className = 'group'; box.dataset.kind = g; box.innerHTML = '<div class="items"></div>'; $('#items').append(box);
-  const k = document.createElement('button'); k.type = 'button'; k.textContent = g; k.onclick = () => kind(g); $('#kinds').append(k);
-  for (const [id, [name, w, f, b]] of Object.entries(its)) {
-    const c = document.createElement('button'); c.type = 'button'; c.className = 'item'; c.innerHTML = `<img src="models/thumbs/${id}.webp" alt="" loading="lazy" draggable="false"><b>${name}</b><small>${w.toFixed(1)} × ${(f + b).toFixed(1)} m</small>`;
-    c.onpointerdown = e => { if (e.button === 0) drag = { id, x: e.clientX, y: e.clientY, pid: e.pointerId, c }; };
-    c.onclick = () => { if (c.skip) return c.skip = false; remember(); addItem(id, ...freeSpot(id)); save(); };
-    c.onpointerenter = () => model(id).catch(() => {}); box.lastChild.append(c);
-  }
+const cards = {}, PIECES = Object.keys(GROUPS).reduce((n, g) => n + Object.keys(GROUPS[g]).length, 0);
+function card(id) { // made the first time it is listed, so the page opens without 450 pictures
+  if (cards[id]) return cards[id];
+  const [name, w, f, b] = CAT[id], c = document.createElement('button'); c.type = 'button'; c.className = 'item'; c.innerHTML = `<img src="models/thumbs/${id}.webp" alt="" loading="lazy" draggable="false"><b>${name}</b><small>${w.toFixed(1)} × ${(f + b).toFixed(1)} m</small>`;
+  c.onpointerdown = e => { if (e.button === 0) drag = { id, x: e.clientX, y: e.clientY, pid: e.pointerId, c }; };
+  c.onclick = () => { if (c.skip) return c.skip = false; remember(); addItem(id, ...freeSpot(id)); save(); };
+  return cards[id] = c;
 }
-kind('Living room');
+const words = Object.fromEntries(ROOMS.flatMap(([room, , gs]) => gs.flatMap(g => Object.entries(GROUPS[g]).map(([id, v]) => [id, `${v[0]} ${g} ${room}`.toLowerCase()]))));
+function pieces() { // the chosen group, or everything that matches the search
+  const q = $('#seek').value.toLowerCase().split(/\s+/).filter(Boolean), ids = q.length ? Object.keys(words).filter(id => q.every(w => words[id].includes(w))) : Object.keys(GROUPS[$('#kinds').value]);
+  $('#items').replaceChildren(...ids.map(card)); $('#none').hidden = !!ids.length; $('#p-items').scrollTop = 0; $('#items').scrollLeft = 0;
+}
+$('#kinds').innerHTML = ROOMS.map(([room, , gs]) => `<optgroup label="${room}">${gs.map(g => `<option value="${g}">${g} (${Object.keys(GROUPS[g]).length})</option>`).join('')}</optgroup>`).join('');
+$('#kinds').onchange = () => { $('#seek').value = ''; pieces(); }; $('#seek').oninput = pieces; $('#seek').placeholder = `Search ${PIECES} pieces`; pieces();
 addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pid) return;
   if (!drag.on) { if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 8) return; drag.on = true; drag.c.skip = true; const i = drag.c.querySelector('img').cloneNode(); i.id = 'ghost'; document.body.append(i); }
