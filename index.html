@@ -23,7 +23,7 @@ header{position:fixed;top:14px;left:50%;translate:-50% 0;width:min(860px,calc(10
 .tag{font-size:15px;color:var(--muted);margin-right:auto}
 .logo{text-decoration:none;font-weight:700;font-size:25px;line-height:.78;letter-spacing:-.04em;display:grid}
 .logo span{font-weight:300;justify-self:end}
-nav{display:flex;gap:28px}
+nav{display:flex;gap:28px;white-space:nowrap}
 nav a{text-decoration:none;font-weight:500;font-size:16px;padding:10px 0}
 nav a:hover{text-decoration:underline;text-underline-offset:5px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border:0;border-radius:12px;background:var(--blue);color:var(--on-blue);font:600 17px/1 Urbanist,system-ui,sans-serif;text-decoration:none;white-space:nowrap;cursor:pointer}
@@ -84,7 +84,7 @@ footer span{margin-right:auto}
 <header>
   <a class="logo" href="#top" aria-label="Space Inc, home">space<span>inc</span></a>
   <span class="tag">Concept</span>
-  <nav aria-label="Main"><a href="#kitchen">Rooms</a><a href="#projects">Projects</a><a href="design.html">Design your house</a><a href="#process">How we work</a></nav>
+  <nav aria-label="Main"><a href="#kitchen">Rooms</a><a href="walk.html">Walk through</a><a href="#projects">Projects</a><a href="design.html">Design your house</a></nav>
   <a class="btn" href="#contact">Contact us</a>
 </header>
 <main id="top">
@@ -116,6 +116,10 @@ footer span{margin-right:auto}
     <canvas aria-hidden="true"></canvas>
     <div class="hero"><h2>Stairwell</h2><p>Light that falls through every floor.</p></div>
   </div></section>
+
+  <section class="solid work" id="walkthrough"><div class="split">
+    <div><h2>Walk through the home</h2><p class="lead">Follow someone from room to room, from afternoon to nightfall.</p><a class="btn" style="margin-top:28px" href="walk.html">Start the walk</a></div>
+    <a href="walk.html" tabindex="-1" aria-hidden="true"><img src="frames/walk-room-wide/035.webp" alt="" loading="lazy" width="1600" height="900" style="display:block;width:100%;height:auto;border-radius:14px"></a></div></section>
 
   <section class="solid" id="projects"><div class="split">
     <div><h2>Homes across Chennai</h2><p class="lead">Photos and site-visit videos from these projects are on our Instagram.</p>

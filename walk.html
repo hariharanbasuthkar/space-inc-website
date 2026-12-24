@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walk through the home | Space Inc website concept</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Follow a walk through four rooms of a concept home: living room, kitchen, study and stairwell.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Urbanist:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#101418;--muted:#4a5157}
+*{box-sizing:border-box}
+body{margin:0;font:400 18px/1.55 Urbanist,system-ui,sans-serif;color:var(--ink);background:#cfc8bc}
+h1,h2,p{margin:0}
+h1,h2{font-weight:500;letter-spacing:-.045em;line-height:1;text-wrap:balance}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+header{position:fixed;top:14px;left:50%;translate:-50% 0;width:min(860px,calc(100% - 28px));z-index:5;height:62px;padding:0 10px 0 20px;display:flex;align-items:center;gap:28px;background:#fff;border-radius:14px}
+.logo{text-decoration:none;font-weight:700;font-size:25px;line-height:.78;letter-spacing:-.04em;display:grid}
+.logo span{font-weight:300;justify-self:end}
+.tag{font-size:15px;color:var(--muted);margin-right:auto}
+nav{display:flex;gap:28px}
+nav a{text-decoration:none;font-weight:500;font-size:16px;padding:10px 0}
+nav a:hover{text-decoration:underline;text-underline-offset:5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:600 17px/1 Urbanist,system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+.btn:hover{opacity:.84}
+header .btn{min-height:42px;padding:0 18px;font-size:16px}
+#walk{height:1240vh;height:1240svh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+.stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.intro{position:absolute;left:clamp(24px,5vw,84px);top:50%;translate:0 -50%;width:min(31vw,520px)}
+.intro h1{font-size:clamp(40px,5.4vw,92px)}
+.intro p{margin:18px 0 26px;font-size:clamp(18px,1.5vw,21px);font-weight:500;max-width:28ch}
+#rooms{position:absolute;bottom:18px;left:50%;translate:-50% 0;display:flex;gap:4px;padding:5px;background:#fff;border-radius:14px;max-width:calc(100% - 20px)}
+#rooms button{min-height:46px;padding:0 16px;border:0;border-radius:10px;background:none;font-weight:600;white-space:nowrap}
+#rooms button:hover{background:#eceeef}
+#rooms button[aria-current=true]{background:var(--ink);color:#fff}
+.after{position:relative;z-index:2;background:var(--ink);color:#fff;padding:clamp(72px,10vw,140px) clamp(20px,4vw,56px)}
+.after h2{font-size:clamp(40px,5.6vw,84px);max-width:14ch}
+.after p{color:#c4ccd2;margin:18px 0 30px;max-width:46ch}
+.after .btn{background:#fff;color:var(--ink)}
+.after .plain{background:none;color:#fff;text-decoration:underline;text-underline-offset:5px}
+.after :focus-visible{outline-color:#fff}
+footer{position:relative;z-index:2;background:var(--ink);color:#c4ced6;border-top:1px solid #343b42;padding:30px clamp(20px,4vw,56px);font-size:16px}
+html:not(.js) #walk{height:100svh}
+html:not(.js) #rooms,html:not(.js) #play{display:none}
+@media(max-width:820px){nav{display:none}}
+@media(max-width:599px){
+  .long{display:none}
+  .intro{top:96px;left:0;right:0;width:auto;translate:none;padding:0 24px;text-align:center}
+  .intro h1{font-size:clamp(34px,10.4vw,46px)}
+  .intro p{margin:8px auto 14px;max-width:26ch;line-height:1.35}
+  #rooms{bottom:12px}#rooms button{padding:0 11px;font-size:16px}
+}
+</style>
+<link rel="preload" as="image" href="frames/walk-room-wide/000.webp" media="(min-width: 600px)" fetchpriority="high">
+<link rel="preload" as="image" href="frames/walk-room-tall/000.webp" media="not all and (min-width: 600px)" fetchpriority="high">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<header>
+  <a class="logo" href="index.html" aria-label="Space Inc, back to the website">space<span>inc</span></a>
+  <span class="tag">Concept</span>
+  <nav aria-label="Main"><a href="index.html#kitchen">Rooms</a><a href="design.html">Design your house</a></nav>
+  <a class="btn" href="index.html#contact">Contact us</a>
+</header>
+<main>
+  <section id="walk"><div class="stage">
+    <picture><source media="(min-width: 600px)" srcset="frames/walk-room-wide/000.webp"><img src="frames/walk-room-tall/000.webp" alt="A woman walks down a hallway towards an open doorway. As you scroll she enters the living room, kitchen, study and stairwell in turn."></picture>
+    <canvas aria-hidden="true"></canvas>
+    <div class="intro">
+      <h1>Come in and look around</h1>
+      <p>Scroll to follow her through the home, from afternoon to nightfall.</p>
+      <button class="btn" id="play" type="button">Play the walk</button>
+    </div>
+    <div id="rooms" role="group" aria-label="Go to a room"><button>Living<span class="long"> room</span></button><button>Kitchen</button><button>Study</button><button>Stairwell</button></div>
+  </div></section>
+  <section class="after"><h2>Now plan your own rooms</h2><p>Pick a floor plan, add furniture and step inside it. When you like it, send it to us on WhatsApp.</p>
+    <a class="btn" href="design.html">Design your house</a> <a class="btn plain" href="index.html#contact">Contact us</a></section>
+</main>
+<footer>Concept design made for Space Inc Interiors. This is not the company's official website, and these rooms are concept designs, not finished projects.</footer>
+<script>
+(() => {
+  const ROOMS = ['room', 'kitchen', 'study', 'stair'], COUNT = { wide: 44, tall: 28 }, SIZE = { wide: [1600, 900], tall: [720, 1280] };
+  const FADE = .1; // the last part of each room fades into the next hallway
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, wide = matchMedia('(min-width: 600px)');
+  const lite = navigator.connection && (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || ''));
+  const $ = s => document.querySelector(s), clamp = v => Math.max(0, Math.min(1, v));
+  const walk = $('#walk'), film = $('canvas'), pen = film.getContext('2d'), intro = $('.intro'), tabs = [...document.querySelectorAll('#rooms button')];
+  let shape, n, reels, at = 0, drawn = '', busy = false, last = 0, playing = 0;
+
+  function setup() {
+    shape = wide.matches ? 'wide' : 'tall'; n = COUNT[shape]; [film.width, film.height] = SIZE[shape]; drawn = '';
+    reels?.forEach(r => r.on = false); reels = ROOMS.map(() => ({ on: false, imgs: [] })); wake();
+  }
+  // Every 8th frame first, then the gaps, so a fast scroll always has something close to show.
+  function load(k) {
+    const r = reels[k]; if (!r || r.on) return; r.on = true;
+    const dir = `frames/walk-${ROOMS[k]}-${shape}/`, order = [0, n - 1];
+    for (const step of lite ? [8, 4] : [8, 4, 2, 1]) for (let i = 0; i < n; i += step) if (!order.includes(i)) order.push(i);
+    const next = () => {
+      if (!r.on || !order.length) return;
+      const i = order.shift(), im = new Image();
+      im.onload = () => { r.imgs[i] = im; drawn = ''; wake(); next(); }; im.onerror = next; im.src = dir + String(i).padStart(3, '0') + '.webp';
+    };
+    for (let j = 0; j < 6; j++) next();
+  }
+  function frame(k, i) { const g = reels[k].imgs; for (let d = 0; d < n; d++) { if (g[i - d]) return [g[i - d], i - d]; if (g[i + d]) return [g[i + d], i + d]; } }
+  const reach = () => walk.offsetHeight - innerHeight, spot = () => clamp((scrollY - walk.offsetTop) / reach()) * ROOMS.length;
+
+  function step(dt) {
+    const p = spot(); at += (p - at) * (calm ? 1 : 1 - Math.exp(-dt / 90)); if (Math.abs(p - at) < .0008) at = p;
+    const k = Math.min(ROOMS.length - 1, Math.floor(at)), t = at - k, end = k === ROOMS.length - 1;
+    load(k); if (t > .3 && !end) load(k + 1);
+    reels.forEach((r, j) => { if (r.on && Math.abs(j - k) > 1) { r.on = false; r.imgs = []; } });
+    const a = frame(k, Math.round(clamp(t / (1 - FADE)) * (n - 1))), mix = end ? 0 : clamp((t - 1 + FADE) / FADE), b = mix && frame(k + 1, 0), key = a && [k, a[1], b ? mix.toFixed(2) : 0].join();
+    if (a && key !== drawn) { // out through the hallway's wall colour, so she is never on screen twice
+      drawn = key; const veil = b ? 1 - Math.abs(mix * 2 - 1) : 0; pen.globalAlpha = 1; pen.drawImage((mix > .5 && b || a)[0], 0, 0, film.width, film.height);
+      if (veil) { pen.globalAlpha = veil; pen.fillStyle = '#cfc8bc'; pen.fillRect(0, 0, film.width, film.height); }
+    }
+    const show = clamp(1 - (at - .05) / .14); intro.style.opacity = show; intro.inert = show < .3;
+    tabs.forEach((o, j) => o.setAttribute('aria-current', j === (mix > .5 ? k + 1 : k)));
+    return at !== p;
+  }
+  function wake() { if (!busy) { busy = true; last = performance.now(); requestAnimationFrame(tick); } }
+  function tick(now) { const dt = Math.max(0, Math.min(now - last, 50)); last = now; if (step(dt)) requestAnimationFrame(tick); else busy = false; }
+
+  const top = v => walk.offsetTop + reach() * v / ROOMS.length;
+  const hands = ['wheel', 'touchstart', 'keydown', 'pointerdown'], stop = () => { playing++; hands.forEach(h => removeEventListener(h, stop)); };
+  function play() { // walks on by itself; any wheel, touch or key hands control back
+    if (calm) return scrollTo({ top: top(.88), behavior: 'instant' });
+    const id = ++playing, from = spot(), t0 = performance.now(); hands.forEach(h => addEventListener(h, stop, { passive: true }));
+    requestAnimationFrame(function go(now) { if (id !== playing) return; const v = Math.min(ROOMS.length, from + Math.max(0, now - t0) / 4000); scrollTo({ top: top(v), behavior: 'instant' }); v < ROOMS.length ? requestAnimationFrame(go) : stop(); });
+  }
+  $('#play').onclick = play;
+  tabs.forEach((o, k) => o.onclick = () => { stop(); at = k + .8; load(k); scrollTo({ top: top(k + .8), behavior: 'instant' }); wake(); }); // standing inside the room
+  addEventListener('scroll', wake, { passive: true }); addEventListener('resize', wake); wide.addEventListener('change', setup); setup();
+})();
+</script>
+</body>
+</html>
