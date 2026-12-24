@@ -30,14 +30,19 @@ nav a:hover{text-decoration:underline;text-underline-offset:5px}
 .btn:hover{opacity:.84}
 header .btn{min-height:42px;padding:0 18px;font-size:16px}
 
-.open{height:480svh}
-.stage{position:sticky;top:0;height:100svh;overflow:hidden;background:#dcd9d4}
+.open{height:480vh;height:480svh}
+.room{height:360vh;height:360svh}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#dcd9d4}
 .stage img,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hero{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:var(--bar) 20px 40px}
 .hero h1{font-size:clamp(50px,9.4vw,150px);font-weight:500;letter-spacing:-.045em}
 .hero p{margin:18px 0 28px;font-size:clamp(18px,1.6vw,22px);font-weight:500;max-width:34ch}
-.hero .cue{position:absolute;bottom:26px;margin:0;font-weight:600}
-html:not(.js) .open{height:100svh}
+.hero h2{font-size:clamp(44px,7.4vw,118px);font-weight:500;letter-spacing:-.045em}
+.hero h2+p{margin-bottom:0}
+.cue{position:absolute;bottom:18px;min-height:48px;padding:0 20px;border:0;border-radius:12px;background:none;color:inherit;font:600 clamp(18px,1.6vw,22px)/1 Urbanist,system-ui,sans-serif;cursor:pointer;display:flex;align-items:center;gap:10px}
+.cue:hover{background:#ffffff80}
+.cue svg{width:18px;height:18px}
+html:not(.js) .open,html:not(.js) .room{height:100svh}
 html:not(.js) .cue{display:none}
 
 .solid{position:relative;z-index:2;background:#fff;color:#101418;padding:clamp(72px,10vw,140px) clamp(20px,4vw,56px)}
@@ -79,19 +84,37 @@ footer span{margin-right:auto}
 <header>
   <a class="logo" href="#top" aria-label="Space Inc, home">space<span>inc</span></a>
   <span class="tag">Concept</span>
-  <nav aria-label="Main"><a href="#projects">Projects</a><a href="design.html">Design your house</a><a href="#process">How we work</a></nav>
+  <nav aria-label="Main"><a href="#kitchen">Rooms</a><a href="#projects">Projects</a><a href="design.html">Design your house</a><a href="#process">How we work</a></nav>
   <a class="btn" href="#contact">Contact us</a>
 </header>
 <main id="top">
-  <section class="open" id="open"><div class="stage">
+  <section class="open" id="open" data-wide="64" data-tall="40"><div class="stage">
     <picture><source media="(min-width: 600px)" srcset="frames/wide/000.webp"><img src="frames/tall/000.webp" alt="A bare white living room in afternoon sun, which fills with furniture as you scroll"></picture>
-    <canvas id="film" aria-hidden="true"></canvas>
-    <div class="hero" id="hero">
+    <canvas aria-hidden="true"></canvas>
+    <div class="hero">
       <h1>Spaces, redefined.</h1>
       <p>Home interiors and construction in Chennai, from bare walls to the last lamp.</p>
       <a class="btn" href="https://wa.me/919363090989" target="_blank" rel="noopener">Message on WhatsApp</a>
-      <p class="cue">Scroll to furnish the room</p>
+      <button class="cue" id="cue" type="button">Scroll to furnish the room<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v12M4 10l5 5 5-5"/></svg></button>
     </div>
+  </div></section>
+
+  <section class="room" id="kitchen" data-wide="44" data-tall="28"><div class="stage">
+    <picture><source media="(min-width: 600px)" srcset="frames/kitchen-wide/000.webp"><img loading="lazy" src="frames/kitchen-tall/000.webp" alt="A bare white room that turns into an oak kitchen as you scroll"></picture>
+    <canvas aria-hidden="true"></canvas>
+    <div class="hero"><h2>Kitchen</h2><p>Cabinets, counter and lights, fitted to the wall you have.</p></div>
+  </div></section>
+
+  <section class="room" id="study" data-wide="44" data-tall="28"><div class="stage">
+    <picture><source media="(min-width: 600px)" srcset="frames/study-wide/000.webp"><img loading="lazy" src="frames/study-tall/000.webp" alt="A bare white room that turns into a study at dusk as you scroll"></picture>
+    <canvas aria-hidden="true"></canvas>
+    <div class="hero"><h2>Study</h2><p>A quiet corner to work in, with a place for every book.</p></div>
+  </div></section>
+
+  <section class="room" id="stair" data-wide="44" data-tall="28"><div class="stage">
+    <picture><source media="(min-width: 600px)" srcset="frames/stair-wide/000.webp"><img loading="lazy" src="frames/stair-tall/000.webp" alt="A bare stairwell where a chandelier assembles and lights up as you scroll"></picture>
+    <canvas aria-hidden="true"></canvas>
+    <div class="hero"><h2>Stairwell</h2><p>Light that falls through every floor.</p></div>
   </div></section>
 
   <section class="solid" id="projects"><div class="split">
@@ -140,41 +163,77 @@ document.getElementById('enquiry').addEventListener('submit', e => {
 </script>
 <script>
 (() => {
-  const open = document.getElementById('open'), hero = document.getElementById('hero'), film = document.getElementById('film'), pen = film.getContext('2d');
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, shape = matchMedia('(min-width: 600px)');
-  const sets = { wide: { n: 64, w: 1600, h: 900 }, tall: { n: 40, w: 720, h: 1280 } };
+  const size = { wide: [1600, 900], tall: [720, 1280] };
   const lite = navigator.connection && (navigator.connection.saveData || /2g|3g/.test(navigator.connection.effectiveType || ''));
-  let set, imgs, run = 0, shown = -1, at = 0;
   const clamp = v => Math.max(0, Math.min(1, v));
 
-  // Every 8th frame first, then the gaps, so a fast scroll always has something close to show.
-  function load() {
-    const name = shape.matches ? 'wide' : 'tall', id = ++run, order = [];
-    set = sets[name]; imgs = []; shown = -1; film.width = set.w; film.height = set.h;
-    for (const step of lite ? [8, 4] : [8, 4, 2, 1]) for (let i = 0; i < set.n; i += step) if (!order.includes(i)) order.push(i);
-    if (!order.includes(set.n - 1)) order.splice(1, 0, set.n - 1);
-    const mine = imgs, next = () => {
-      if (id !== run || !order.length) return;
-      const i = order.shift(), im = new Image();
-      im.src = `frames/${name}/${String(i).padStart(3, '0')}.webp`;
-      im.decode().then(() => { mine[i] = im; shown = -1; wake(); }, () => {}).then(next);
+  const scenes = [...document.querySelectorAll('[data-wide]')].map(el => {
+    const film = el.querySelector('canvas'), pen = film.getContext('2d'), hero = el.querySelector('.hero');
+    let n, imgs = [], run = 0, shown = -1, at = 0, on = false;
+
+    // Every 8th frame first, then the gaps, so a fast scroll always has something close to show.
+    function load() {
+      const name = shape.matches ? 'wide' : 'tall', id = ++run, order = [];
+      const dir = el.id === 'open' ? name : el.id + '-' + name;
+      on = true; n = +el.dataset[name]; imgs = []; shown = -1;
+      if (film.width !== size[name][0]) [film.width, film.height] = size[name];
+      for (const step of lite ? [8, 4] : [8, 4, 2, 1]) for (let i = 0; i < n; i += step) if (!order.includes(i)) order.push(i);
+      if (!order.includes(n - 1)) order.splice(1, 0, n - 1);
+      const mine = imgs, next = () => {
+        if (id !== run || !order.length) return;
+        const i = order.shift(), im = new Image();
+        im.onload = () => { mine[i] = im; shown = -1; wake(); next(); }; im.onerror = next;
+        im.src = `frames/${dir}/${String(i).padStart(3, '0')}.webp`;
+      };
+      for (let k = 0; k < 8; k++) next();
+    }
+    function nearest(i) { for (let d = 0; d < n; d++) { if (imgs[i - d]) return i - d; if (imgs[i + d]) return i + d; } return -1; }
+
+    return {
+      reshape() { if (on) load(); },
+      // Rooms load when they are about two screens away and let go of their frames when far behind.
+      near() {
+        const b = el.getBoundingClientRect(), far = Math.max(b.top - innerHeight, -b.bottom) / innerHeight;
+        if (!on && far < 2) load(); else if (on && far > 5) { run++; on = false; imgs = []; }
+      },
+      step(dt) {
+        const p = clamp(-el.getBoundingClientRect().top / (el.offsetHeight - innerHeight));
+        at += (p - at) * (calm ? 1 : 1 - Math.exp(-dt / 90)); if (Math.abs(p - at) < .0005) at = p;
+        const t = clamp((at - .1) / .78), i = on ? nearest(Math.round(t * (n - 1))) : -1;  // bare room, furnish, then hold
+        if (i >= 0 && i !== shown) { pen.drawImage(imgs[i], 0, 0, film.width, film.height); shown = i; }
+        const fade = clamp(1 - (at - .03) / .08); hero.style.opacity = fade; hero.inert = fade < .3;
+        return at !== p;
+      }
     };
-    for (let k = 0; k < 4; k++) next();
-  }
-  function nearest(i) { for (let d = 0; d < set.n; d++) { if (imgs[i - d]) return i - d; if (imgs[i + d]) return i + d; } return -1; }
-  let busy = false, last = 0;
+  });
+
+  let busy = false, last = 0, ready = false;
   function wake() { if (!busy) { busy = true; last = performance.now(); requestAnimationFrame(tick); } }
   function tick(now) {
-    const p = clamp(scrollY / (open.offsetHeight - innerHeight)), dt = Math.min(now - last, 50); last = now;
-    at += (p - at) * (calm ? 1 : 1 - Math.exp(-dt / 90)); if (Math.abs(p - at) < .0005) at = p;
-    const t = clamp((at - .1) / .78), i = nearest(Math.round(t * (set.n - 1)));  // bare room, furnish, then hold
-    if (i >= 0 && i !== shown) { pen.drawImage(imgs[i], 0, 0, set.w, set.h); shown = i; }
-    const fade = clamp(1 - (at - .03) / .08); hero.style.opacity = fade; hero.inert = fade < .3;
-    if (at !== p) requestAnimationFrame(tick); else busy = false;
+    const dt = Math.min(now - last, 50); last = now;
+    if (ready) scenes.forEach(s => s.near());
+    if (scenes.map(s => s.step(dt)).some(Boolean)) requestAnimationFrame(tick); else busy = false;
   }
+  function start() { ready = true; wake(); }
   addEventListener('scroll', wake, { passive: true }); addEventListener('resize', wake);
-  shape.addEventListener('change', load);
-  if (document.readyState === 'complete') load(); else addEventListener('load', load);
+  shape.addEventListener('change', () => { scenes.forEach(s => s.reshape()); wake(); });
+  start();
+
+  // Clicking the cue plays the room; any wheel, touch or key hands control back.
+  document.getElementById('cue').addEventListener('click', () => {
+    const el = document.getElementById('open'), from = scrollY, to = (el.offsetHeight - innerHeight) * .9, t0 = performance.now();
+    if (calm) return scrollTo({ top: to, behavior: 'instant' });
+    const hands = ['wheel', 'touchstart', 'keydown', 'pointerdown']; let going = true;
+    const stop = () => { going = false; hands.forEach(h => removeEventListener(h, stop)); };
+    hands.forEach(h => addEventListener(h, stop, { passive: true }));
+    requestAnimationFrame(function go(now) {
+      if (!going) return;
+      const k = clamp((now - t0) / 7000);
+      scrollTo({ top: from + (to - from) * k * k * (3 - 2 * k), behavior: 'instant' });
+      k < 1 ? requestAnimationFrame(go) : stop();
+    });
+  });
 })();
 </script>
 </body>
