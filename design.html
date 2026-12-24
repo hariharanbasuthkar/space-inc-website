@@ -84,6 +84,11 @@ legend{font-weight:600;font-size:17px;padding:0;margin-bottom:8px}
 #brush{bottom:18px;left:50%;translate:-50% 0;align-items:center;max-width:calc(100% - 20px)}
 #held{padding:0 6px 0 12px;font-weight:600;line-height:1.15;font-size:15px;max-width:190px}
 #stage:has(#brush:not([hidden])) #say{bottom:88px}
+#tour{bottom:18px;left:50%;translate:-50% 0;align-items:center;max-width:calc(100% - 20px);z-index:1}
+#where{padding:0 8px 0 12px;font-weight:600;line-height:1.15;width:150px}
+#stage:has(#tour:not([hidden])) #say{bottom:88px}
+.touring{grid-template:62px minmax(0,1fr)/minmax(0,1fr)}
+.touring #panel,.touring #views,.touring #undo{display:none}
 #ghost{position:fixed;z-index:9;width:110px;pointer-events:none;translate:-50% -50%;opacity:.9}
 @media(max-width:820px){
   body{grid-template:58px minmax(0,1fr) 262px/minmax(0,1fr)}
@@ -107,6 +112,9 @@ legend{font-weight:600;font-size:17px;padding:0;margin-bottom:8px}
   .item{flex:none;width:122px;touch-action:pan-x}
   #views{top:10px}#edit{bottom:10px}#undo{top:64px;bottom:auto;right:10px;flex-direction:column}
   .float button{padding:0 11px}
+  #go span{display:none}
+  .touring{grid-template:58px minmax(0,1fr)/minmax(0,1fr)}
+  #tour{bottom:76px}#where{width:104px;font-size:15px}#stage:has(#tour:not([hidden])) #say{bottom:146px}
 }
 </style>
 <script>
@@ -147,9 +155,10 @@ setTimeout(() => { if (!window.design && !window.started) blocked(); }, 15000);
   <canvas id="view" tabindex="0" aria-label="3D view of your floor plan. Select furniture, then use the arrow keys to move it, R to turn it and Delete to remove it."></canvas>
   <div id="names" aria-hidden="true"></div>
   <p id="say" role="status">Loading the 3D view</p>
-  <div class="float" id="views"><button data-view="3d" aria-pressed="true">3D</button><button data-view="plan" aria-pressed="false">Plan</button><button data-view="in" aria-pressed="false">Step inside</button></div>
+  <div class="float" id="views"><button data-view="3d" aria-pressed="true">3D</button><button data-view="plan" aria-pressed="false">Plan</button><button data-view="in" aria-pressed="false">Step inside</button><button id="go">Walk through<span> my house</span></button></div>
   <div class="float" id="edit" hidden><button data-do="turn">Turn</button><button data-do="copy">Copy</button><button data-do="remove">Remove</button></div>
   <div class="float" id="brush" hidden><span id="held"></span><button id="b-all"></button><button id="b-clear" aria-pressed="false">Erase</button><button id="b-done">Done</button></div>
+  <div class="float" id="tour" role="group" aria-label="Walk through" hidden><b id="where"></b><button id="w-play">Pause</button><button id="w-next">Next room</button><button id="w-stop">Stop</button></div>
   <div class="float" id="undo"><button data-do="undo" disabled>Undo</button></div>
 </main>
 
@@ -273,8 +282,9 @@ scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnviron
 const camera = new THREE.PerspectiveCamera(38, 1, .05, 260), orbit = new OrbitControls(camera, canvas);
 orbit.enableDamping = false; orbit.maxPolarAngle = 1.45; orbit.minDistance = 2.5; orbit.maxDistance = 190;
 const sun = new THREE.DirectionalLight('#fff6ea', 2); sun.castShadow = true; sun.shadow.mapSize.setScalar(phone ? 1024 : 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .025; sun.shadow.radius = 4; scene.add(sun, sun.target);
+const glow = new THREE.HemisphereLight('#ffffff', '#efe6da', 1.5); glow.visible = false; scene.add(glow); // light bouncing around indoors
 const shell = new THREE.Group(), stuff = new THREE.Group(); scene.add(shell, stuff);
-let dirty = true; const draw = () => dirty = true; orbit.addEventListener('change', draw);
+let dirty = true; const draw = () => { dirty = true; renderer.shadowMap.needsUpdate = true; }; orbit.addEventListener('change', draw);
 
 const tl = new THREE.TextureLoader(), floorTex = {};
 function floorMap(k) {
@@ -458,7 +468,9 @@ const STANDS = { microwave: /kitchen|kit-|unit|drawer|counter|island/, 'table-tv
 function freeSpot(id) { // tap to add: in the right room, against a wall if it belongs there
   const c = view === 'in' ? new THREE.Vector3(0, 0, -2.2).applyQuaternion(camera.quaternion).add(camera.position) : orbit.target, [, w, , b, backs] = CAT[id], [lo, hi] = span(id); let best = null;
   const home = view === 'in' ? null : (id.startsWith('jq:') ? /bath/i : HOMES.find(h => h[1].some(g => id in GROUPS[g]))?.[0]), homes = plan.rooms.filter(m => home?.test(m[0]));
+  const ways = flat(id) || lo > 1.75 ? [] : walls.flatMap(W => W.holes.filter(h => h[0] !== 'w').map(([, h, q]) => W.axis === 'x' ? [h - q / 2, W.at - .75, h + q / 2, W.at + .75] : [W.at - .75, h - q / 2, W.at + .75, h + q / 2]));
   const offer = (x, z, t, cost = 0) => {
+    if (ways.length && covers([id, x, z, t]).some(m => ways.some(w => hits(m, w)))) cost += 40; // keep doorways clear while there is anywhere else
     const m = homes.find(m => x > m[1] && x < m[3] && z > m[2] && z < m[4]); let far = cost + (m ? Math.hypot(x - (m[1] + m[3]) / 2, z - (m[2] + m[4]) / 2) : Math.hypot(x - c.x, z - c.z) + (homes.length ? 60 : 0));
     if ((!best || far < best.far) && fits([id, x, z, t])) best = { far, x, z, t };
   };
@@ -480,7 +492,7 @@ function freeSpot(id) { // tap to add: in the right room, against a wall if it b
 /* ---------- views ---------- */
 let view = '3d', yaw = 0, tilt = 0;
 function setView(v) {
-  view = v; document.querySelectorAll('#views button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === v));
+  view = v; document.querySelectorAll('#views [data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === v));
   const c = new THREE.Vector3(plan.w / 2, 0, plan.d / 2), a = camera.aspect, half = Math.tan(THREE.MathUtils.degToRad(v === 'plan' ? 7 : 19));
   orbit.enabled = v !== 'in'; orbit.enableRotate = v === '3d'; camera.fov = v === 'in' ? 62 : v === 'plan' ? 14 : 38;
   if (v === 'in') { const m = plan.rooms[0]; camera.position.set((m[1] + m[3]) / 2, 1.5, m[4] - .5); yaw = 0; tilt = -.12; look(); }
@@ -493,7 +505,7 @@ function setView(v) {
 function look() { camera.rotation.set(tilt, yaw, 0, 'YXZ'); draw(); }
 function dress() { // hide what stands between you and the rooms
   const d = camera.position.clone().sub(orbit.target);
-  ceiling.visible = view === 'in';
+  ceiling.visible = glow.visible = view === 'in'; scene.background.set(view === 'in' ? '#dcebf5' : '#e6e8e9');
   for (const W of walls) {
     const s = W.axis === 'x' ? d.z : d.x, near = W.at === 0 ? s < 0 : s > 0, up = view === 'in' || (view === '3d' && W.outer && !near);
     W.full.visible = up; W.low.visible = !up;
@@ -511,21 +523,23 @@ const floorAt = e => { aim(e); return ray.ray.intersectPlane(ground, pt) && pt.c
 function under(e) { aim(e); const h = ray.intersectObjects([...nodes.values()].map(n => n.children[0]), false), solid = h.find(x => !flat(x.object.parent.item[0])) || h[0]; return solid?.object.parent.item; }
 let act = null;
 canvas.addEventListener('pointerdown', e => {
-  if (act || !e.isPrimary) return; const it = brush ? null : under(e), p = floorAt(e);
+  if (act || !e.isPrimary) return; const it = brush || tour ? null : under(e), p = floorAt(e);
   if (it && p) { act = { it, dx: it[1] - p.x, dz: it[2] - p.z, x: e.clientX, y: e.clientY, before: JSON.stringify(list()) }; choose(it); orbit.enabled = false; e.stopImmediatePropagation(); }
   else act = { look: view === 'in', x: e.clientX, y: e.clientY, yaw, tilt };
   canvas.setPointerCapture(e.pointerId);
 }, true);
 canvas.addEventListener('pointermove', e => {
-  if (!act) { if (e.pointerType === 'mouse') canvas.style.cursor = brush ? 'crosshair' : under(e) ? 'grab' : ''; return; }
+  if (!act) { if (e.pointerType === 'mouse') canvas.style.cursor = brush ? 'crosshair' : !tour && under(e) ? 'grab' : ''; return; }
   const far = Math.hypot(e.clientX - act.x, e.clientY - act.y) > 5; if (far && !act.moved) { act.moved = true; if (act.it) { history.push(JSON.stringify({ plan: state.plan, items: JSON.parse(act.before), skin: skins() })); $('[data-do=undo]').disabled = false; } }
   if (!act.moved) return;
+  if (tour && far) hush(true);
   if (act.it) { const p = floorAt(e); if (p) settle(act.it, p.x + act.dx, p.z + act.dz); }
   else if (act.look) { yaw = act.yaw + (e.clientX - act.x) * .004; tilt = Math.max(-1.2, Math.min(1.1, act.tilt + (e.clientY - act.y) * .004)); look(); }
 });
 function up(e) {
   if (!act) return; const a = act; act = null; orbit.enabled = view !== 'in';
   if (a.it) return save(); if (a.moved || e.type === 'pointercancel') return;
+  if (tour) return hush(tour.playing);
   if (brush) return stroke(e);
   if (view === 'in') { const p = floorAt(e); if (p && p.distanceTo(camera.position) < 14 && p.x > .3 && p.z > .3 && p.x < plan.w - .3 && p.z < plan.d - .3) { camera.position.set(p.x, 1.5, p.z); draw(); } }
   choose(null);
@@ -542,9 +556,10 @@ function step(o) {
   save();
 }
 document.querySelectorAll('[data-do]').forEach(b => b.onclick = () => step(b.dataset.do));
-document.querySelectorAll('#views button').forEach(b => b.onclick = () => { setView(b.dataset.view); if (view === 'in') choose(null), tell('Drag to look around. Tap the floor to walk there.', 3500); });
+document.querySelectorAll('#views [data-view]').forEach(b => b.onclick = () => { setView(b.dataset.view); if (view === 'in') choose(null), tell('Drag to look around. Tap the floor to walk there.', 3500); });
 canvas.addEventListener('keydown', e => {
-  const k = e.key; if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); return step('undo'); } if (e.ctrlKey || e.metaKey) return;
+  const k = e.key; if (tour) { if (k === 'Escape') leave(); else if (k === ' ') { e.preventDefault(); hush(tour.playing); } return; }
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); return step('undo'); } if (e.ctrlKey || e.metaKey) return;
   const m = { ArrowLeft: [-.1, 0], ArrowRight: [.1, 0], ArrowUp: [0, -.1], ArrowDown: [0, .1] }[k];
   if (chosen && m) { e.preventDefault(); if (!e.repeat) remember(); chosen[1] = Math.max(.2, Math.min(plan.w - .2, chosen[1] + m[0])); chosen[2] = Math.max(.2, Math.min(plan.d - .2, chosen[2] + m[1])); put(chosen); save(); }
   else if (k === 'r' || k === 'R') step('turn'); else if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); step('remove'); } else if (k === 'Escape') { choose(null); if (brush) hold(null); }
@@ -655,11 +670,110 @@ function more() {
 for (const [k, [n]] of Object.entries(BRANDS)) { const b = document.createElement('button'); b.type = 'button'; b.dataset.b = k; b.textContent = n; b.onclick = () => openBrand(k); $('#brands').append(b); }
 $('#more').onclick = more; $('#part').onchange = hunt; $('#search').oninput = hunt; openBrand('icon');
 
+/* ---------- walk through ---------- */
+// The route is worked out from the design: a grid of floor you can stand on, then the easiest way from room to room.
+const FPS = 30, CELL = .1, EYE = 1.55;
+function solids() { // boxes nobody can walk through: [x, z, cos, sin, left, back, right, front]
+  const B = [];
+  for (const W of walls) {
+    const h = W.t / 2, wall = (a, b) => B.push(W.axis === 'x' ? [0, 0, 1, 0, a, W.at - h, b, W.at + h] : [0, 0, 1, 0, W.at - h, a, W.at + h, b]); let x = W.from;
+    if (!W.outer) for (const [k, c, w] of [...W.holes].sort((p, q) => p[1] - q[1])) if (k !== 'w') { wall(x, c - w / 2); x = c + w / 2; }
+    wall(x, W.to);
+  }
+  for (const it of list()) { const y = rest(it), [lo, hi] = span(it[0]); if (flat(it[0]) || lo + y > 1.75 || hi + y < .12) continue; for (const [a, e, b, d] of runs(it[0])) B.push([it[1], it[2], Math.cos(it[3]), Math.sin(it[3]), a, e, b, d]); }
+  return B;
+}
+function clear(B, x, z) { let m = 9; for (const [ox, oz, c, s, a, e, b, d] of B) { const X = x - ox, Z = z - oz, p = X * c - Z * s, q = X * s + Z * c, u = Math.max(a - p, 0, p - b), v = Math.max(e - q, 0, q - d), g = Math.hypot(u, v); if (g < m) m = g; } return m; }
+function spread(from, room, nx, nz) { // cheapest way from one cell to all the others, keeping off the walls
+  const cost = new Float64Array(nx * nz).fill(Infinity), back = new Int32Array(nx * nz).fill(-1), H = [[0, from]]; cost[from] = 0;
+  const push = n => { let i = H.push(n) - 1; while (i) { const p = (i - 1) >> 1; if (H[p][0] <= n[0]) break; H[i] = H[p]; i = p; } H[i] = n; };
+  const pop = () => { const top = H[0], n = H.pop(); if (H.length) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= H.length) break; if (c + 1 < H.length && H[c + 1][0] < H[c][0]) c++; if (H[c][0] >= n[0]) break; H[i] = H[c]; i = c; } H[i] = n; } return top; };
+  while (H.length) {
+    const [g, k] = pop(); if (g > cost[k]) continue; const i = k % nx, j = (k - i) / nx;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) {
+      const x = i + a, z = j + b, n = z * nx + x; if ((!a && !b) || x < 0 || z < 0 || x >= nx || z >= nz || !room[n]) continue;
+      const w = g + Math.hypot(a, b) * CELL * (1 + 5 * Math.max(0, .55 - room[n])); if (w < cost[n] - 1e-5) { cost[n] = w; back[n] = k; push([w, n]); }
+    }
+  }
+  return { cost, back };
+}
+function route() {
+  const B = solids(), nx = Math.floor(plan.w / CELL + .01), nz = Math.floor(plan.d / CELL + .01), at = k => [(k % nx + .5) * CELL, (Math.floor(k / nx) + .5) * CELL];
+  const space = Float32Array.from({ length: nx * nz }, (_, k) => clear(B, ...at(k))), inside = ([x, z], m, e = 0) => x > m[1] + e && x < m[3] - e && z > m[2] + e && z < m[4] - e;
+  const door = plan.walls.filter(w => w[1] === 0 || w[1] === (w[0] === 'x' ? plan.d : plan.w)).flatMap(w => w[4].filter(h => h[0] === 'd').map(h => w[0] === 'x' ? [h[1], w[1]] : [w[1], h[1]]))[0];
+  let best;
+  for (const body of [.24, .15]) { // squeeze past only when that opens up more rooms
+    const room = space.map(d => d > body ? d : 0), seen = new Uint8Array(nx * nz); let part = [];
+    for (let k = 0; k < room.length; k++) if (room[k] && !seen[k]) { const c = [k]; seen[k] = 1; for (const n of c) { const i = n % nx; for (const [m, ok] of [[n - 1, i], [n + 1, i < nx - 1], [n - nx, n >= nx], [n + nx, n < nx * (nz - 1)]]) if (ok && room[m] && !seen[m]) { seen[m] = 1; c.push(m); } } if (c.length > part.length) part = c; }
+    const stops = plan.rooms.map((m, i) => { let s = null; const cx = (m[1] + m[3]) / 2, cz = (m[2] + m[4]) / 2; for (const k of part) { const p = at(k); if (!inside(p, m, .25)) continue; const v = Math.min(space[k], .7) * 1.2 - Math.hypot(p[0] - cx, p[1] - cz) * .35; if (!s || v > s.v) s = { v, k, i }; } return s; });
+    const n = stops.filter(Boolean).length;
+    for (const s of stops.slice()) { // see a big room from a second place too
+      const m = s && plan.rooms[s.i]; if (!m || (plan.rooms.length > 1 && (m[3] - m[1]) * (m[4] - m[2]) < 17)) continue;
+      const a = at(s.k); let far = null; for (const k of part) { const p = at(k), d = Math.hypot(p[0] - a[0], p[1] - a[1]); if (d < 1.3 || !inside(p, m, .4)) continue; const v = Math.min(space[k], .6) * 1.2 + d * .5; if (!far || v > far.v) far = { v, k, i: s.i }; } if (far) stops.push(far);
+    }
+    if (!best || n > best.n) best = { n, room, part, stops };
+  }
+  if (!best.n) return null;
+  const { room, part, stops } = best, missed = plan.rooms.filter((_, i) => !stops[i]).map(m => m[0]);
+  let here = part.reduce((a, k) => { const p = at(k), d = Math.hypot(p[0] - door[0], p[1] - door[1]); return d < a[1] ? [k, d] : a; }, [part[0], Infinity])[0];
+  const X = [], Z = [], Y = [], halts = [], add = (x, z, y) => { X.push(x); Z.push(z); Y.push(y); }, face = (dx, dz) => Math.atan2(-dx, -dz), near = (a, b) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a));
+  let [x, z] = at(here), yaw = null; const todo = stops.filter(Boolean);
+  const turn = (to, rate) => { const n = Math.ceil(Math.abs(to - yaw) / rate * FPS), a = yaw; for (let i = 1; i <= n; i++) add(x, z, a + (to - a) * i / n); yaw = to; };
+  while (todo.length) {
+    const { cost, back } = spread(here, room, nx, nz); todo.sort((a, b) => cost[a.k] - cost[b.k]); const s = todo.shift(), P = [];
+    for (let k = s.k; k >= 0; k = back[k]) P.unshift(at(k));
+    const S = P.map((_, i) => { const w = Math.min(3, i, P.length - 1 - i), q = P.slice(i - w, i + w + 1); return [0, 1].map(a => q.reduce((t, p) => t + p[a], 0) / q.length); }), L = [0]; for (let i = 1; i < S.length; i++) L.push(L[i - 1] + Math.hypot(S[i][0] - S[i - 1][0], S[i][1] - S[i - 1][1]));
+    const end = L.at(-1), along = d => { d = Math.max(0, Math.min(end, d)); let i = 1; while (i < L.length - 1 && L[i] < d) i++; if (S.length < 2) return S[0]; const f = (d - L[i - 1]) / (L[i] - L[i - 1] || 1); return [0, 1].map(a => S[i - 1][a] + (S[i][a] - S[i - 1][a]) * f); };
+    const ahead = d => { const [a, b] = along(d), [c, e] = along(d + .9); return Math.hypot(c - a, e - b) > .25 ? face(c - a, e - b) : null; };
+    const first = ahead(0); if (yaw === null) { const m = plan.rooms[s.i]; yaw = first ?? face((m[1] + m[3]) / 2 - x, (m[2] + m[4]) / 2 - z); for (let i = 0; i < FPS; i++) add(x, z, yaw); } else if (first !== null) turn(near(yaw, first), 1.3);
+    for (let d = 0; d < end; d += 1.15 / FPS) { [x, z] = along(d); const h = ahead(d); if (h !== null) { const t = near(yaw, h) - yaw; yaw += Math.max(-.055, Math.min(.055, t * .12)); } add(x, z, yaw); }
+    [x, z] = at(s.k); here = s.k; halts.push({ i: s.i, f: X.length });
+    // look across everything in the room, starting from the side nearest to where you already face
+    const m = plan.rooms[s.i]; let A = list().filter(o => !flat(o[0]) && inside([o[1], o[2]], m) && Math.hypot(o[1] - x, o[2] - z) > .3).map(o => face(o[1] - x, o[2] - z)); if (A.length < 2) A = [[1, 2], [3, 2], [3, 4], [1, 4]].map(([a, b]) => face(m[a] - x, m[b] - z));
+    A.sort((a, b) => a - b); let gap = [-1, 0]; A.forEach((a, i) => { const g = (i + 1 < A.length ? A[i + 1] : A[0] + 2 * Math.PI) - a; if (g > gap[0]) gap = [g, i]; });
+    let lo = A[(gap[1] + 1) % A.length], wide = 2 * Math.PI - gap[0], trim = wide > 1.4 ? .35 : 0; lo += trim; wide = Math.min(4.2, wide - 2 * trim);
+    const p = near(yaw, lo), q = near(yaw, lo + wide), up = Math.abs(p - yaw) <= Math.abs(q - yaw); turn(up ? p : q, 1.1); for (let i = 0; i < FPS * .5; i++) add(x, z, yaw); turn(yaw + (up ? wide : -wide), .7); for (let i = 0; i < FPS * .6; i++) add(x, z, yaw);
+  }
+  const soft = (A, n) => { for (let pass = 0; pass < 2; pass++) { const sum = [0]; for (const v of A) sum.push(sum.at(-1) + v); A = A.map((_, i) => { const w = Math.min(n, i, A.length - 1 - i); return (sum[i + w + 1] - sum[i - w]) / (2 * w + 1); }); } return A; };
+  return { X: soft(X, 5), Z: soft(Z, 5), Y: soft(Y, 9), halts, missed, solid: B };
+}
+let tour = null;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+async function setOff() {
+  const from = view === 'in' ? '3d' : view; choose(null); if (brush) hold(null); tell('Getting your house ready');
+  const job = setOff.job = {}; $('#go').disabled = true;
+  await Promise.race([Promise.allSettled([...new Set(list().map(i => i[0]))].map(model)), new Promise(r => setTimeout(r, 12000))]);
+  $('#go').disabled = false; if (setOff.job !== job) return;
+  const R = route(); if (!R) return tell('There is too much furniture to walk through. Move or remove a few pieces.', 5000);
+  tour = { ...R, f: 0, playing: true, from, dy: 0, dt: 0, wait: 0 }; document.body.classList.add('touring'); $('#tour').hidden = false; setView('in'); renderer.shadowMap.autoUpdate = false;
+  if (calm.matches) tour.f = R.halts[0].f; pose(); hush(false); $('#w-play').focus({ preventScroll: true });
+  const m = R.missed; tell(m.length ? `Furniture blocks the way into ${m.length > 1 ? m.slice(0, -1).join(', ') + ' and ' + m.at(-1) : m[0]}, so the walk skips ${m.length > 1 ? 'them' : 'it'}.` : 'Drag to look around. Tap to pause.', m.length ? 7000 : 3500);
+}
+function pose() {
+  const T = tour, i = Math.min(T.X.length - 1, Math.floor(T.f)), j = Math.min(T.X.length - 1, i + 1), k = T.f - i, mix = A => A[i] + (A[j] - A[i]) * k;
+  const x = mix(T.X), z = mix(T.Z); camera.position.set(x, EYE, z); yaw = mix(T.Y) + T.dy; tilt = -.13 + T.dt; camera.rotation.set(tilt, yaw, 0, 'YXZ'); dirty = true;
+  const m = T.f >= T.X.length - 1 ? 'End of the walk' : (plan.rooms.find(r => x >= r[1] && x <= r[3] && z >= r[2] && z <= r[4]) || plan.rooms[0])[0]; if ($('#where').textContent !== m) $('#where').textContent = m;
+}
+function hush(stop) { // pause or carry on; carrying on eases back from wherever you were looking
+  if (!stop && tour.f >= tour.X.length - 1) tour.f = 0;
+  if (!stop && !tour.playing) { const b = tour.Y[Math.floor(tour.f)], d = yaw - b; tour.dy = Math.atan2(Math.sin(d), Math.cos(d)); tour.dt = tilt + .13; }
+  tour.playing = !stop; $('#w-play').textContent = !stop ? 'Pause' : tour.f >= tour.X.length - 1 ? 'Walk again' : 'Play';
+}
+function onward(ms) {
+  if (!tour?.playing) return; const T = tour, s = Math.max(0, Math.min(ms, 60)) / 1000, end = T.X.length - 1;
+  if (calm.matches) { T.dy = T.dt = 0; if ((T.wait += s) > 3.5) { T.wait = 0; const n = T.halts.find(h => h.f > T.f + 1); T.f = n ? n.f : end; } else if (T.wait > s) return; }
+  else { const e = Math.exp(-s * 4); T.dy *= e; T.dt *= e; T.f = Math.min(end, T.f + s * FPS); }
+  pose(); if (T.f >= end) hush(true);
+}
+function leave() { const b = tour.from; tour = null; document.body.classList.remove('touring'); $('#tour').hidden = true; renderer.shadowMap.autoUpdate = true; size(); setView(b); $('#go').focus({ preventScroll: true }); }
+$('#go').onclick = setOff; $('#w-stop').onclick = leave; $('#w-play').onclick = () => hush(tour.playing);
+$('#w-next').onclick = () => { const T = tour, at = [...T.halts].reverse().find(h => h.f <= T.f + 1), n = T.halts.find(h => h.f > T.f + 1 && h.i !== at?.i); T.dy = T.dt = T.wait = 0; T.f = n ? n.f : T.X.length - 1; pose(); hush(!n); };
+
 /* ---------- go ---------- */
 function openPlan() { buildShell(); document.querySelectorAll('#plans button').forEach(b => b.setAttribute('aria-pressed', b.dataset.plan === state.plan)); setView(view); rebuild(); }
 size(); paint(); openPlan();
-renderer.setAnimationLoop(() => { if (!dirty) return; dirty = false; dress(); renderer.render(scene, camera); });
-window.design = { state, list, nodes, camera, floorAt, get faces() { return faces; } }; // handy for checking the page from the console
+let clock = 0; renderer.setAnimationLoop(t => { onward(t - clock); clock = t; if (!dirty) return; dirty = false; dress(); renderer.render(scene, camera); });
+window.design = { state, list, nodes, camera, floorAt, route, clear, addItem, freeSpot, openPlan, get tour() { return tour; }, get faces() { return faces; } }; // handy for checking the page from the console
 </script>
 <noscript><style>#say{display:none}</style></noscript>
 </body>
