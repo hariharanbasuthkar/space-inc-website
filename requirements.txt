@@ -1,0 +1,2 @@
+# The website is plain HTML, CSS and JavaScript, so there are no Python packages to install.
+# To preview it: python -m http.server 8123, then open http://localhost:8123
