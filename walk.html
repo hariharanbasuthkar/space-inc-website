@@ -55,6 +55,8 @@ html:not(.js) #rooms,html:not(.js) #play{display:none}
   .intro p{margin:8px auto 14px;max-width:26ch;line-height:1.35}
   #rooms{bottom:12px}#rooms button{padding:0 11px;font-size:16px}
 }
+/* keep the room buttons clear of the host's corner badge */
+@media (max-width:900px){#rooms{bottom:76px}}
 </style>
 <link rel="preload" as="image" href="frames/walk-room-wide/000.webp" media="(min-width: 600px)" fetchpriority="high">
 <link rel="preload" as="image" href="frames/walk-room-tall/000.webp" media="not all and (min-width: 600px)" fetchpriority="high">
