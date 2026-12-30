@@ -1,0 +1,28 @@
+# Settings for Apache and LiteSpeed hosts such as Hostinger.
+DirectoryIndex index.html
+Options -Indexes
+
+AddType image/webp .webp
+AddType model/gltf-binary .glb
+
+# /walk and /design open walk.html and design.html
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}.html -f
+RewriteRule ^([a-z0-9-]+)$ $1.html [L]
+</IfModule>
+
+<IfModule mod_headers.c>
+<FilesMatch "\.html$">
+Header set Cache-Control "no-cache"
+</FilesMatch>
+<FilesMatch "\.(webp|glb)$">
+Header set Cache-Control "public, max-age=604800"
+</FilesMatch>
+</IfModule>
+
+<IfModule mod_deflate.c>
+AddOutputFilterByType DEFLATE text/html application/javascript text/javascript model/gltf-binary
+</IfModule>
