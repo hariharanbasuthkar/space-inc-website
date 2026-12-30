@@ -1,6 +1,6 @@
-# Space Inc website concept
+# Space Inc website
 
-A pitch concept for Space Inc Interiors, Chennai. It is not the company's official website, and the text is sample copy.
+The website of Space Inc Interiors, Chennai.
 
 Open it with any static server, for example `python -m http.server`, or host the folder as it is.
 
